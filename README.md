@@ -2,15 +2,15 @@
 
 > 给老人用的超简化安卓电视桌面：**只有电视直播**，一屏 10 台，超大图标和大字，遥控器数字键一键选台，开机自启、可随时切回原系统。不刷机、不替换原系统、不含点播与视频通话。
 
-![长辈电视图标](https://github.com/whdhaha/ElderTV/releases/download/v5.45/icon.png)
+![长辈电视图标](https://github.com/whdhaha/ElderTV-ZhangbeiTV/releases/download/v5.45/icon.png)
 
-![长辈电视首页](https://github.com/whdhaha/ElderTV/releases/download/v5.45/home-v5.33.png)
+![长辈电视首页](https://github.com/whdhaha/ElderTV-ZhangbeiTV/releases/download/v5.45/home-v5.33.png)
 
-![选中发光细节](https://github.com/whdhaha/ElderTV/releases/download/v5.45/focus-glow-detail.png)
+![选中发光细节](https://github.com/whdhaha/ElderTV-ZhangbeiTV/releases/download/v5.45/focus-glow-detail.png)
 
 ## 直接下载安装包
 
-**[下载 长辈电视 v5.45 安装包（ElderTV-v5.45.apk）](https://github.com/whdhaha/ElderTV/releases/download/v5.45/ElderTV-v5.45.apk)**（约 5.6 MB）
+**[下载 长辈电视 v5.45 安装包（ElderTV-v5.45.apk）](https://github.com/whdhaha/ElderTV-ZhangbeiTV/releases/download/v5.45/ElderTV-v5.45.apk)**（约 5.6 MB）
 
 | 项目 | 内容 |
 |------|------|
