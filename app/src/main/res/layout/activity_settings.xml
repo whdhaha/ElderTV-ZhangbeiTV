@@ -38,7 +38,7 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="输入频道名（如 辽宁、湖南、CCTV），自动搜索最新直播源并检测是否可用，一键添加。"
+            android:text="输入频道名（如 辽宁、湖南、CCTV），自动搜索最新直播源并检测是否可用，逐条添加；固定 10 台不变，新频道从第 11 台起显示。"
             android:textSize="17sp"
             android:textColor="#A0C4FF"
             android:layout_marginBottom="10dp" />
