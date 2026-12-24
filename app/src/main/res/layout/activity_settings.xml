@@ -29,7 +29,7 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="① 搜索并一键添加频道（推荐）"
+            android:text="① 搜索并添加频道（推荐）"
             android:textSize="24sp"
             android:textColor="#FDE047"
             android:textStyle="bold"
@@ -79,6 +79,7 @@
             android:orientation="vertical"
             android:layout_marginTop="8dp" />
 
+        <!-- v5.46：隐藏批量添加，避免一次塞满无关频道；只保留每条结果右侧的单个按钮 -->
         <Button
             android:id="@+id/btnAddAllFound"
             android:layout_width="match_parent"
@@ -87,6 +88,7 @@
             android:text="一键添加全部可用频道"
             android:textSize="22sp"
             android:textColor="#FFFFFF"
+            android:visibility="gone"
             android:background="@drawable/btn_small_selector" />
 
         <View
