@@ -493,36 +493,42 @@ public class ChannelStore {
         return c;
     }
 
-    /** 首页固定 10 台：名称、顺序、数量永远以 defaultLive() 为准，仅同步已保存的可用线路 */
+    /** 首页频道：前 10 台名称/顺序/数量永久锁定（仅同步可用线路），扩展频道从第 11 台起追加 */
     public List<Channel> loadLive() {
         List<Channel> fixed = defaultLive();
         String json = prefs.getString(KEY_LIVE, null);
-        if (TextUtils.isEmpty(json)) return fixed;
-        try {
-            JSONArray arr = new JSONArray(json);
-            Map<String, Channel> stored = new HashMap<>();
-            for (int i = 0; i < arr.length(); i++) {
-                JSONObject o = arr.getJSONObject(i);
-                String name = o.optString("name", "");
-                if (!TextUtils.isEmpty(name)) stored.put(name, parseChannel(o, 0));
-            }
-            for (Channel c : fixed) {
-                Channel s = stored.get(c.name);
-                if (s != null && !TextUtils.isEmpty(s.url)) {
-                    c.url = s.url;
-                    c.backups = s.backups == null ? new ArrayList<>() : new ArrayList<>(s.backups);
+        if (!TextUtils.isEmpty(json)) {
+            try {
+                JSONArray arr = new JSONArray(json);
+                Map<String, Channel> stored = new HashMap<>();
+                for (int i = 0; i < arr.length(); i++) {
+                    JSONObject o = arr.getJSONObject(i);
+                    String name = o.optString("name", "");
+                    if (!TextUtils.isEmpty(name)) stored.put(name, parseChannel(o, 0));
                 }
-            }
-        } catch (Exception ignored) {}
+                for (Channel c : fixed) {
+                    Channel s = stored.get(c.name);
+                    if (s != null && !TextUtils.isEmpty(s.url)) {
+                        c.url = s.url;
+                        c.backups = s.backups == null ? new ArrayList<>() : new ArrayList<>(s.backups);
+                    }
+                }
+            } catch (Exception ignored) {}
+        }
+        fixed.addAll(loadExtraLive());
         return fixed;
     }
 
-    /** 只保存固定 10 台的线路，忽略传入列表里的名称修改与新增频道 */
+    /** 前 10 台名称/顺序/数量以 defaultLive() 为准，仅同步线路；非固定频道保持顺序写入扩展列表 */
     public void saveLive(List<Channel> channels) {
         Map<String, Channel> incoming = new HashMap<>();
+        List<Channel> extraIncoming = new ArrayList<>();
+        boolean hasExtra = false;
         if (channels != null) {
             for (Channel c : channels) {
-                if (c != null && c.name != null) incoming.put(c.name, c);
+                if (c == null || TextUtils.isEmpty(c.name)) continue;
+                if (isFixedChannel(c.name)) incoming.put(c.name, c);
+                else { extraIncoming.add(c); hasExtra = true; }
             }
         }
         String json = prefs.getString(KEY_LIVE, null);
@@ -532,7 +538,9 @@ public class ChannelStore {
                 for (int i = 0; i < arr.length(); i++) {
                     JSONObject o = arr.getJSONObject(i);
                     String name = o.optString("name", "");
-                    if (!incoming.containsKey(name)) incoming.put(name, parseChannel(o, 0));
+                    if (!TextUtils.isEmpty(name) && !incoming.containsKey(name)) {
+                        incoming.put(name, parseChannel(o, 0));
+                    }
                 }
             } catch (Exception ignored) {}
         }
@@ -553,6 +561,7 @@ public class ChannelStore {
             arr.put(o);
         }
         prefs.edit().putString(KEY_LIVE, arr.toString()).apply();
+        if (hasExtra) saveExtraLive(extraIncoming);
     }
 
     /** 替换某个频道的主线路，并更新备用线路池（按名称定位） */
@@ -580,7 +589,7 @@ public class ChannelStore {
         return false;
     }
 
-    /** 扩展频道列表（仅设置页可查看，永不出现在首页 10 台中） */
+    /** 扩展频道列表（首页固定 10 台之后的第 11 台起） */
     public List<Channel> loadExtraLive() {
         String json = prefs.getString(KEY_EXTRA_LIVE, null);
         if (TextUtils.isEmpty(json)) return new ArrayList<>();
