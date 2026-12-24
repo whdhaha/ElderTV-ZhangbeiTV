@@ -303,7 +303,7 @@ public class SettingsActivity extends Activity {
             if (item.ok) okCount++;
         }
         tvSearchStatus.setText("检测完成：" + okCount + "/" + done
-                + " 个频道可用，点右侧「更新线路」或「添加」即可；首页固定 10 台不变");
+                + " 个频道可用，点右侧「更新线路」或「添加」即可；固定 10 台不变，新频道从第 11 台起显示");
     }
 
     private String actionLabel(SearchItem item) {
@@ -341,14 +341,14 @@ public class SettingsActivity extends Activity {
         applySearchItem(item);
         renderChannelRows();
         item.addButton.setEnabled(false);
-        item.statusView.setText(fixed ? "已更新线路" : "已添加到扩展列表");
+        item.statusView.setText(fixed ? "已更新线路" : "已添加，从第 11 台起显示");
         item.statusView.setTextColor(0xFFFDE047);
         Toast.makeText(this, fixed
                 ? "已更新「" + item.name + "」的可用线路，记得点底部保存"
-                : "已添加「" + item.name + "」到扩展列表，首页仍为固定 10 台", Toast.LENGTH_SHORT).show();
+                : "已添加「" + item.name + "」，将从首页第 11 台起显示", Toast.LENGTH_SHORT).show();
     }
 
-    /** 固定 10 台只更新线路；其它频道写入扩展列表，首页名称/顺序/数量永不变 */
+    /** 固定 10 台只更新线路；其它频道写入扩展列表，从第 11 台起追加到首页 */
     private void applySearchItem(SearchItem item) {
         List<String> urls = new ArrayList<>();
         for (String u : item.okUrls) {
@@ -370,11 +370,12 @@ public class SettingsActivity extends Activity {
     }
 
     // ---------- 频道编辑行 ----------
-    /** 固定 10 台在前（名称不可改、不可删），扩展频道在后 */
+    /** 固定 10 台在前（名称不可改、不可删），扩展频道在第 11 台起（可增删改） */
     private void renderChannelRows() {
         channelList.removeAllViews();
-        for (Channel c : ElderApp.store.loadLive()) addRow(c.name, c.url, true);
-        for (Channel c : ElderApp.store.loadExtraLive()) addRow(c.name, c.url, false);
+        for (Channel c : ElderApp.store.loadLive()) {
+            addRow(c.name, c.url, ChannelStore.isFixedChannel(c.name));
+        }
     }
 
     private void addRow(String name, String url, boolean fixed) {
@@ -404,10 +405,13 @@ public class SettingsActivity extends Activity {
                         ((EditText) row.findViewById(R.id.rowUrl)).getText().toString().trim());
             }
         }
+        List<Channel> fixed = new ArrayList<>();
         for (Channel c : live) {
+            if (!ChannelStore.isFixedChannel(c.name)) continue;
             if (edited.containsKey(c.name)) c.url = edited.get(c.name);
+            fixed.add(c);
         }
-        return live;
+        return fixed;
     }
 
     private List<Channel> collectExtraRows() {
@@ -425,8 +429,13 @@ public class SettingsActivity extends Activity {
     }
 
     private List<Channel> collectRows() {
-        List<Channel> all = collectHomeRows();
-        all.addAll(collectExtraRows());
+        List<Channel> all = new ArrayList<>();
+        for (int i = 0; i < channelList.getChildCount(); i++) {
+            View row = channelList.getChildAt(i);
+            String name = ((EditText) row.findViewById(R.id.rowName)).getText().toString().trim();
+            String url = ((EditText) row.findViewById(R.id.rowUrl)).getText().toString().trim();
+            if (!TextUtils.isEmpty(name)) all.add(Channel.live(name, url));
+        }
         return all;
     }
 
@@ -465,9 +474,9 @@ public class SettingsActivity extends Activity {
             return;
         }
         int total = ElderApp.store.appendExtraLive(parsed);
-        tvImportStatus.setText("成功导入 " + parsed.size() + " 个频道到扩展列表（共 " + total + " 个），首页固定 10 台不变");
+        tvImportStatus.setText("成功导入 " + parsed.size() + " 个频道（扩展共 " + total + " 个），将从第 11 台起显示");
         renderChannelRows();
-        Toast.makeText(this, "导入完成：扩展列表共 " + total + " 个，首页仍为固定 10 台", Toast.LENGTH_LONG).show();
+        Toast.makeText(this, "导入完成：" + total + " 个新频道从第 11 台起显示，固定 10 台不变", Toast.LENGTH_LONG).show();
     }
 
     private String download(String urlStr) {
@@ -504,7 +513,7 @@ public class SettingsActivity extends Activity {
         ElderApp.store.saveLive(collectHomeRows());
         ElderApp.store.saveExtraLive(collectExtraRows());
         btnAutoFix.setEnabled(false);
-        tvAutoFixStatus.setText("正在检测首页 10 台并自动更换失效源，请稍候…");
+        tvAutoFixStatus.setText("正在检测全部频道并自动更换失效源，请稍候…");
         autoRepair.patrol(0, (checked, broken, fixed) -> {
             btnAutoFix.setEnabled(true);
             renderChannelRows();
