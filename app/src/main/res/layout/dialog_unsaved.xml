@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:background="#132C47"
+    android:padding="24dp">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="设置还没保存"
+        android:textSize="26sp"
+        android:textColor="#FDE047"
+        android:textStyle="bold"
+        android:gravity="center"
+        android:layout_marginBottom="12dp" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="刚才修改的内容还没有保存，是否先保存再退出？"
+        android:textSize="20sp"
+        android:textColor="#FFFFFF"
+        android:gravity="center"
+        android:layout_marginBottom="20dp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center">
+
+        <Button
+            android:id="@+id/btnDialogSave"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="60dp"
+            android:text="保存并退出"
+            android:textSize="19sp"
+            android:textColor="#0D1B2A"
+            android:textStyle="bold"
+            android:background="@drawable/btn_yellow_selector" />
+
+        <Button
+            android:id="@+id/btnDialogDiscard"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="60dp"
+            android:layout_marginStart="8dp"
+            android:text="不保存"
+            android:textSize="19sp"
+            android:textColor="#FFFFFF"
+            android:background="@drawable/btn_small_selector" />
+
+        <Button
+            android:id="@+id/btnDialogCancel"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="60dp"
+            android:layout_marginStart="8dp"
+            android:text="继续修改"
+            android:textSize="19sp"
+            android:textColor="#FFFFFF"
+            android:background="@drawable/btn_small_selector" />
+    </LinearLayout>
+</LinearLayout>

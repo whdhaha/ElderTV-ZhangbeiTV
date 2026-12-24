@@ -1,6 +1,7 @@
 package com.eldertv.launcher;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
@@ -47,6 +48,11 @@ public class SettingsActivity extends Activity {
     private final ExecutorService pool = Executors.newFixedThreadPool(2);
     private final SourceChecker checker = new SourceChecker();
     private AutoRepair autoRepair;
+
+    /** 进入设置页时的基线，用于判断是否有未点「保存」的改动 */
+    private String baselineChannels = "";
+    private boolean baselineBoot;
+    private boolean baselineAutoRepair;
 
     private static class SearchItem {
         String name;
@@ -162,6 +168,7 @@ public class SettingsActivity extends Activity {
             AutoUpdater.check(this, true);
         });
         showCrashDiagnostic();
+        captureBaseline();
     }
 
     /** 若 24 小时内发生过闪退，在设置页底部显示堆栈，便于截图定位 */
@@ -195,6 +202,68 @@ public class SettingsActivity extends Activity {
     protected void onDestroy() {
         AutoUpdater.setCallback(null);
         super.onDestroy();
+    }
+
+    // ---------- 未保存改动检测与返回确认 ----------
+    private String currentChannelSignature() {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < channelList.getChildCount(); i++) {
+            View row = channelList.getChildAt(i);
+            EditText etName = row.findViewById(R.id.rowName);
+            EditText etUrl = row.findViewById(R.id.rowUrl);
+            sb.append(etName.getText().toString().trim()).append('|')
+                    .append(etUrl.getText().toString().trim()).append('\n');
+        }
+        return sb.toString();
+    }
+
+    private void captureBaseline() {
+        baselineChannels = currentChannelSignature();
+        baselineBoot = cbBoot.isChecked();
+        baselineAutoRepair = cbAutoRepair.isChecked();
+    }
+
+    /** 搜索添加、M3U 导入、自动修复等已即时生效，同步刷新频道基线，避免误报未保存 */
+    private void refreshChannelBaseline() {
+        baselineChannels = currentChannelSignature();
+    }
+
+    private boolean hasUnsavedChanges() {
+        return !baselineChannels.equals(currentChannelSignature())
+                || baselineBoot != cbBoot.isChecked()
+                || baselineAutoRepair != cbAutoRepair.isChecked();
+    }
+
+    @Override
+    public void onBackPressed() {
+        confirmUnsaved(super::onBackPressed);
+    }
+
+    private void confirmUnsaved(Runnable onLeave) {
+        if (!hasUnsavedChanges()) {
+            onLeave.run();
+            return;
+        }
+        View view = inflater.inflate(R.layout.dialog_unsaved, null);
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setView(view)
+                .setCancelable(true)
+                .create();
+        Button btnSave = view.findViewById(R.id.btnDialogSave);
+        Button btnDiscard = view.findViewById(R.id.btnDialogDiscard);
+        Button btnCancel = view.findViewById(R.id.btnDialogCancel);
+        btnSave.setOnClickListener(v -> {
+            saveOnly();
+            dialog.dismiss();
+            onLeave.run();
+        });
+        btnDiscard.setOnClickListener(v -> {
+            dialog.dismiss();
+            onLeave.run();
+        });
+        btnCancel.setOnClickListener(v -> dialog.dismiss());
+        dialog.show();
+        btnSave.requestFocus();
     }
 
     // ---------- 搜索 + 检测 + 一键添加 ----------
@@ -340,6 +409,7 @@ public class SettingsActivity extends Activity {
         boolean fixed = ChannelStore.isFixedChannel(item.name);
         applySearchItem(item);
         renderChannelRows();
+        refreshChannelBaseline();
         item.addButton.setEnabled(false);
         item.statusView.setText(fixed ? "已更新线路" : "已添加，从第 11 台起显示");
         item.statusView.setTextColor(0xFFFDE047);
@@ -476,6 +546,7 @@ public class SettingsActivity extends Activity {
         int total = ElderApp.store.appendExtraLive(parsed);
         tvImportStatus.setText("成功导入 " + parsed.size() + " 个频道（扩展共 " + total + " 个），将从第 11 台起显示");
         renderChannelRows();
+        refreshChannelBaseline();
         Toast.makeText(this, "导入完成：" + total + " 个新频道从第 11 台起显示，固定 10 台不变", Toast.LENGTH_LONG).show();
     }
 
@@ -512,11 +583,13 @@ public class SettingsActivity extends Activity {
         // 先保存当前编辑的内容，避免修复结果被旧数据覆盖
         ElderApp.store.saveLive(collectHomeRows());
         ElderApp.store.saveExtraLive(collectExtraRows());
+        refreshChannelBaseline();
         btnAutoFix.setEnabled(false);
         tvAutoFixStatus.setText("正在检测全部频道并自动更换失效源，请稍候…");
         autoRepair.patrol(0, (checked, broken, fixed) -> {
             btnAutoFix.setEnabled(true);
             renderChannelRows();
+            refreshChannelBaseline();
             if (broken == 0) {
                 tvAutoFixStatus.setText("检测完成：" + checked + " 个频道全部可用");
             } else {
@@ -573,27 +646,35 @@ public class SettingsActivity extends Activity {
     }
 
     // ---------- 保存 / 恢复 ----------
-    private void save() {
+    private void saveOnly() {
         ElderApp.store.saveLive(collectHomeRows());
         ElderApp.store.saveExtraLive(collectExtraRows());
         ElderApp.store.setBootAutostart(cbBoot.isChecked());
         ElderApp.store.setAutoRepair(cbAutoRepair.isChecked());
+        captureBaseline();
         Toast.makeText(this, "已保存", Toast.LENGTH_SHORT).show();
+    }
+
+    private void save() {
+        saveOnly();
         finish();
     }
 
     private void reset() {
         ElderApp.store.resetLive();
         renderChannelRows();
+        refreshChannelBaseline();
         cbBoot.setChecked(true);
         setStartupMode(0);
         tvImportStatus.setText("已恢复默认 10 台并清空扩展列表，可点上方按钮更新直播源");
     }
 
     private void goHome() {
-        Intent home = new Intent(Intent.ACTION_MAIN);
-        home.addCategory(Intent.CATEGORY_HOME);
-        home.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        startActivity(home);
+        confirmUnsaved(() -> {
+            Intent home = new Intent(Intent.ACTION_MAIN);
+            home.addCategory(Intent.CATEGORY_HOME);
+            home.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(home);
+        });
     }
 }

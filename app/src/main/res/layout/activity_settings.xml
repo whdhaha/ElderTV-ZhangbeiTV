@@ -481,7 +481,7 @@
         </LinearLayout>
     </ScrollView>
 
-    <!-- 固定底栏：仅保留保存/恢复默认/回到原系统三个按钮，缩小体积、始终可见 -->
+    <!-- 固定底栏：仅保留保存/恢复默认/回到原系统三个按钮，黄色与蓝色内容区区分，始终可见 -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -511,8 +511,9 @@
                 android:layout_height="52dp"
                 android:text="保存"
                 android:textSize="20sp"
-                android:textColor="#FFFFFF"
-                android:background="@drawable/btn_small_selector" />
+                android:textColor="#0D1B2A"
+                android:textStyle="bold"
+                android:background="@drawable/btn_yellow_selector" />
 
             <Button
                 android:id="@+id/btnReset"
@@ -522,8 +523,9 @@
                 android:layout_marginStart="8dp"
                 android:text="恢复默认"
                 android:textSize="20sp"
-                android:textColor="#FFFFFF"
-                android:background="@drawable/btn_small_selector" />
+                android:textColor="#0D1B2A"
+                android:textStyle="bold"
+                android:background="@drawable/btn_yellow_selector" />
 
             <Button
                 android:id="@+id/btnHome"
@@ -533,8 +535,9 @@
                 android:layout_marginStart="8dp"
                 android:text="回到原系统"
                 android:textSize="18sp"
-                android:textColor="#FFFFFF"
-                android:background="@drawable/btn_small_selector" />
+                android:textColor="#0D1B2A"
+                android:textStyle="bold"
+                android:background="@drawable/btn_yellow_selector" />
         </LinearLayout>
     </LinearLayout>
 </LinearLayout>

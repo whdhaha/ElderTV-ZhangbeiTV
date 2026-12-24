@@ -2,26 +2,26 @@
 
 > 给老人用的超简化安卓电视桌面：**只有电视直播**，一屏 10 台，超大图标和大字，遥控器数字键一键选台，开机自启、可随时切回原系统。不刷机、不替换原系统、不含点播与视频通话。
 
-![长辈电视图标](https://github.com/whdhaha/ElderTV-ZhangbeiTV/releases/download/v5.50/icon.png)
+![长辈电视图标](https://github.com/whdhaha/ElderTV-ZhangbeiTV/releases/download/v5.51/icon.png)
 
-![长辈电视首页](https://github.com/whdhaha/ElderTV-ZhangbeiTV/releases/download/v5.50/home-v5.33.png)
+![长辈电视首页](https://github.com/whdhaha/ElderTV-ZhangbeiTV/releases/download/v5.51/home-v5.33.png)
 
-![选中发光细节](https://github.com/whdhaha/ElderTV-ZhangbeiTV/releases/download/v5.50/focus-glow-detail.png)
+![选中发光细节](https://github.com/whdhaha/ElderTV-ZhangbeiTV/releases/download/v5.51/focus-glow-detail.png)
 
 ## 直接下载安装包
 
-**[下载 长辈电视 v5.50 安装包（ElderTV-v5.50.apk）](https://github.com/whdhaha/ElderTV-ZhangbeiTV/releases/download/v5.50/ElderTV-v5.50.apk)**（约 5.5 MB）
+**[下载 长辈电视 v5.51 安装包（ElderTV-v5.51.apk）](https://github.com/whdhaha/ElderTV-ZhangbeiTV/releases/download/v5.51/ElderTV-v5.51.apk)**（约 5.5 MB）
 
 | 项目 | 内容 |
 |------|------|
-| 当前版本 | **v5.50**（versionCode 57） |
+| 当前版本 | **v5.51**（versionCode 58） |
 | 包名 | `com.eldertv.launcher` |
 | 适用系统 | Android 5.0+（minSdk 21 / targetSdk 34），安卓电视 / 机顶盒 / 安卓平板 |
-| 安装包文件 | `ElderTV-v5.50.apk`（即长辈电视-老年电视系统-v5.50.apk） |
-| 安装包 MD5 | `75d2988402d193d2d640d7844098825e` |
+| 安装包文件 | `ElderTV-v5.51.apk`（即长辈电视-老年电视系统-v5.51.apk） |
+| 安装包 MD5 | `5c7c40d1730c5a88e208af5694468959` |
 | 签名 SHA256 | `C5:84:B6:76:E8:82:C3:C8:EC:AE:67:95:ED:1E:2C:8E:FB:C2:37:EB:62:BC:D7:89:F8:66:E7:78:01:9C:77:BD` |
 
-完整版本历史见 [发布包/CHANGELOG.md](发布包/CHANGELOG.md)，本次更新说明见 [发布包/RELEASE_NOTES_v5.50.md](发布包/RELEASE_NOTES_v5.50.md)。
+完整版本历史见 [发布包/CHANGELOG.md](发布包/CHANGELOG.md)，本次更新说明见 [发布包/RELEASE_NOTES_v5.51.md](发布包/RELEASE_NOTES_v5.51.md)。
 
 ## 给长辈用：三步装好
 
@@ -70,11 +70,15 @@
 
 **① 搜索并添加频道**：输入频道名自动搜索多个公开源库、逐条真播检测；固定 10 台同名频道显示「更新线路」，其它频道显示「添加」并追加到首页第 11 台起，批量添加按钮已隐藏。
 
-![设置页-添加频道](https://github.com/whdhaha/ElderTV-ZhangbeiTV/releases/download/v5.50/settings-add-channel.png)
+![设置页-添加频道](https://github.com/whdhaha/ElderTV-ZhangbeiTV/releases/download/v5.51/settings-add-channel.png)
 
 **⑦ 开机自启与打开方式（v5.49）**：开机自动打开、打开软件后直接进入（首页选台 / 中央一套 / 上次频道）已移入设置内容区；底部固定栏精简为「保存 / 恢复默认 / 回到原系统」三个小按钮，防长辈误改。
 
-![设置页-开机启动](https://github.com/whdhaha/ElderTV-ZhangbeiTV/releases/download/v5.50/settings-boot.png)
+![设置页-开机启动](https://github.com/whdhaha/ElderTV-ZhangbeiTV/releases/download/v5.51/settings-boot.png)
+
+**未保存改动提醒与黄色底栏（v5.51）**：底栏「保存 / 恢复默认 / 回到原系统」改为金黄色，与内容区蓝色按钮区分；改了频道线路或开机选项却没点「保存」就按返回或「回到原系统」时，会弹窗询问是否保存，默认焦点在「保存并退出」，防止误丢改动。
+
+![未保存改动提醒](https://github.com/whdhaha/ElderTV-ZhangbeiTV/releases/download/v5.51/dialog-unsaved.png)
 
 
 ## 源码构建
