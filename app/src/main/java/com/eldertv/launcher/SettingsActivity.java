@@ -23,6 +23,7 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -36,7 +37,7 @@ import java.util.concurrent.TimeUnit;
 public class SettingsActivity extends Activity {
     private EditText etSearch, etM3uUrl, etM3uText, etCity;
     private TextView tvSearchStatus, tvImportStatus, tvCheckResult, tvAutoFixStatus, tvUpdateStatus, tvCityStatus;
-    private Button btnAddAllFound, btnAutoFix, btnToggleChannels;
+    private Button btnAutoFix, btnToggleChannels;
     private Button btnStartHome, btnStartCctv1, btnStartLast;
     private LinearLayout searchResultList, channelList, channelEditPanel;
     private final List<SearchItem> searchItems = new ArrayList<>();
@@ -76,7 +77,6 @@ public class SettingsActivity extends Activity {
 
         etSearch = findViewById(R.id.etSearch);
         tvSearchStatus = findViewById(R.id.tvSearchStatus);
-        btnAddAllFound = findViewById(R.id.btnAddAllFound);
         searchResultList = findViewById(R.id.searchResultList);
         etM3uUrl = findViewById(R.id.etM3uUrl);
         etM3uText = findViewById(R.id.etM3uText);
@@ -105,7 +105,7 @@ public class SettingsActivity extends Activity {
         cbAutoRepair.setChecked(ElderApp.store.isAutoRepair());
         etM3uUrl.setText(ChannelStore.DEFAULT_M3U_URL);
         etCity.setText(WeatherHelper.getCity(this));
-        renderChannelRows(ElderApp.store.loadLive());
+        renderChannelRows();
 
         // 手动编辑频道默认收起，右侧按钮展开/收起，避免长辈误改频道
         btnToggleChannels.setOnClickListener(v -> {
@@ -125,12 +125,11 @@ public class SettingsActivity extends Activity {
         });
 
         findViewById(R.id.btnSearch).setOnClickListener(v -> searchChannels());
-        btnAddAllFound.setOnClickListener(v -> addAllFound());
         findViewById(R.id.btnImportUrl).setOnClickListener(v -> importFromUrl());
         findViewById(R.id.btnImportText).setOnClickListener(v -> importFromText());
         findViewById(R.id.btnAutoFix).setOnClickListener(v -> autoFixNow());
         findViewById(R.id.btnCheck).setOnClickListener(v -> checkSources());
-        findViewById(R.id.btnAddChannel).setOnClickListener(v -> addRow("新频道", ""));
+        findViewById(R.id.btnAddChannel).setOnClickListener(v -> addRow("新频道", "", false));
         findViewById(R.id.btnSave).setOnClickListener(v -> save());
         findViewById(R.id.btnReset).setOnClickListener(v -> reset());
         findViewById(R.id.btnHome).setOnClickListener(v -> goHome());
@@ -207,7 +206,6 @@ public class SettingsActivity extends Activity {
         }
         searchResultList.removeAllViews();
         searchItems.clear();
-        btnAddAllFound.setEnabled(false);
         tvSearchStatus.setText("正在从多个直播源库搜索「" + keyword + "」…");
 
         pool.execute(() -> {
@@ -305,8 +303,11 @@ public class SettingsActivity extends Activity {
             if (item.ok) okCount++;
         }
         tvSearchStatus.setText("检测完成：" + okCount + "/" + done
-                + " 个频道可用，点「添加」即可写入频道线路；批量可点「一键添加全部可用频道」");
-        btnAddAllFound.setEnabled(okCount > 0);
+                + " 个频道可用，点右侧「更新线路」或「添加」即可；首页固定 10 台不变");
+    }
+
+    private String actionLabel(SearchItem item) {
+        return ChannelStore.isFixedChannel(item.name) ? "更新线路" : "添加";
     }
 
     private View buildSearchRow(SearchItem item) {
@@ -316,6 +317,7 @@ public class SettingsActivity extends Activity {
         item.statusView.setText("检测中…");
         item.statusView.setTextColor(0xFFFFFFFF);
         item.addButton = row.findViewById(R.id.btnAddOne);
+        item.addButton.setText(actionLabel(item));
         item.addButton.setEnabled(false);
         item.addButton.setOnClickListener(v -> addSearchItem(item));
         return row;
@@ -325,6 +327,7 @@ public class SettingsActivity extends Activity {
         if (item.ok) {
             item.statusView.setText(item.detail);
             item.statusView.setTextColor(0xFF86EFAC);
+            item.addButton.setText(actionLabel(item));
             item.addButton.setEnabled(true);
         } else {
             item.statusView.setText(item.detail);
@@ -334,15 +337,18 @@ public class SettingsActivity extends Activity {
     }
 
     private void addSearchItem(SearchItem item) {
+        boolean fixed = ChannelStore.isFixedChannel(item.name);
         applySearchItem(item);
-        renderChannelRows(ElderApp.store.loadLive());
+        renderChannelRows();
         item.addButton.setEnabled(false);
-        item.statusView.setText("已写入线路");
+        item.statusView.setText(fixed ? "已更新线路" : "已添加到扩展列表");
         item.statusView.setTextColor(0xFFFDE047);
-        Toast.makeText(this, "已更新「" + item.name + "」的可用线路，记得点底部保存", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, fixed
+                ? "已更新「" + item.name + "」的可用线路，记得点底部保存"
+                : "已添加「" + item.name + "」到扩展列表，首页仍为固定 10 台", Toast.LENGTH_SHORT).show();
     }
 
-    /** 把某个频道的可用线路写入：已存在则更新主线路与备用线路，不存在则新增频道 */
+    /** 固定 10 台只更新线路；其它频道写入扩展列表，首页名称/顺序/数量永不变 */
     private void applySearchItem(SearchItem item) {
         List<String> urls = new ArrayList<>();
         for (String u : item.okUrls) {
@@ -352,74 +358,76 @@ public class SettingsActivity extends Activity {
         String best = urls.get(0);
         List<String> backups = new ArrayList<>();
         for (int i = 1; i < urls.size() && backups.size() < 6; i++) backups.add(urls.get(i));
-        List<Channel> live = ElderApp.store.loadLive();
-        boolean found = false;
-        for (Channel c : live) {
-            if (item.name.equals(c.name)) {
-                c.url = best;
-                c.backups = backups;
-                found = true;
-                break;
-            }
-        }
-        if (!found) {
+        if (ChannelStore.isFixedChannel(item.name)) {
+            ElderApp.store.replaceUrl(item.name, best, backups);
+        } else {
             Channel nc = Channel.live(item.name, best);
             nc.backups = backups;
-            live.add(nc);
+            List<Channel> one = new ArrayList<>();
+            one.add(nc);
+            ElderApp.store.appendExtraLive(one);
         }
-        ElderApp.store.saveLive(live);
-    }
-
-    private void addAllFound() {
-        int count = 0;
-        for (SearchItem item : searchItems) {
-            if (item.ok) {
-                applySearchItem(item);
-                count++;
-            }
-        }
-        if (count == 0) {
-            tvSearchStatus.setText("没有可用的频道可添加");
-            return;
-        }
-        List<Channel> live = ElderApp.store.loadLive();
-        renderChannelRows(live);
-        for (SearchItem item : searchItems) {
-            if (item.ok) {
-                item.addButton.setEnabled(false);
-                item.statusView.setText("已写入线路");
-                item.statusView.setTextColor(0xFFFDE047);
-            }
-        }
-        btnAddAllFound.setEnabled(false);
-        tvSearchStatus.setText("已更新 " + count + " 个频道的线路，当前共 " + live.size() + " 个，记得点底部保存");
-        Toast.makeText(this, "已更新 " + count + " 个频道的线路，请点底部保存", Toast.LENGTH_LONG).show();
     }
 
     // ---------- 频道编辑行 ----------
-    private void renderChannelRows(List<Channel> channels) {
+    /** 固定 10 台在前（名称不可改、不可删），扩展频道在后 */
+    private void renderChannelRows() {
         channelList.removeAllViews();
-        for (Channel c : channels) addRow(c.name, c.url);
+        for (Channel c : ElderApp.store.loadLive()) addRow(c.name, c.url, true);
+        for (Channel c : ElderApp.store.loadExtraLive()) addRow(c.name, c.url, false);
     }
 
-    private void addRow(String name, String url) {
+    private void addRow(String name, String url, boolean fixed) {
         View row = inflater.inflate(R.layout.channel_row, channelList, false);
-        ((EditText) row.findViewById(R.id.rowName)).setText(name);
+        EditText etName = row.findViewById(R.id.rowName);
+        etName.setText(name);
         ((EditText) row.findViewById(R.id.rowUrl)).setText(url);
-        row.findViewById(R.id.rowDelete).setOnClickListener(v -> channelList.removeView(row));
+        View del = row.findViewById(R.id.rowDelete);
+        if (fixed) {
+            etName.setEnabled(false);
+            etName.setTextColor(0xFFA0C4FF);
+            del.setVisibility(View.GONE);
+        } else {
+            del.setOnClickListener(v -> channelList.removeView(row));
+        }
         channelList.addView(row);
     }
 
-    private List<Channel> collectRows() {
-        List<Channel> list = new ArrayList<>();
+    private List<Channel> collectHomeRows() {
+        List<Channel> live = ElderApp.store.loadLive();
+        Map<String, String> edited = new HashMap<>();
         for (int i = 0; i < channelList.getChildCount(); i++) {
             View row = channelList.getChildAt(i);
-            String name = ((EditText) row.findViewById(R.id.rowName)).getText().toString().trim();
-            String url = ((EditText) row.findViewById(R.id.rowUrl)).getText().toString().trim();
-            if (TextUtils.isEmpty(name)) name = "频道" + (i + 1);
-            list.add(Channel.live(name, url));
+            EditText etName = row.findViewById(R.id.rowName);
+            if (!etName.isEnabled()) {
+                edited.put(etName.getText().toString().trim(),
+                        ((EditText) row.findViewById(R.id.rowUrl)).getText().toString().trim());
+            }
         }
-        return list;
+        for (Channel c : live) {
+            if (edited.containsKey(c.name)) c.url = edited.get(c.name);
+        }
+        return live;
+    }
+
+    private List<Channel> collectExtraRows() {
+        List<Channel> extra = new ArrayList<>();
+        for (int i = 0; i < channelList.getChildCount(); i++) {
+            View row = channelList.getChildAt(i);
+            EditText etName = row.findViewById(R.id.rowName);
+            if (etName.isEnabled()) {
+                String name = etName.getText().toString().trim();
+                String url = ((EditText) row.findViewById(R.id.rowUrl)).getText().toString().trim();
+                if (!TextUtils.isEmpty(name)) extra.add(Channel.live(name, url));
+            }
+        }
+        return extra;
+    }
+
+    private List<Channel> collectRows() {
+        List<Channel> all = collectHomeRows();
+        all.addAll(collectExtraRows());
+        return all;
     }
 
     // ---------- M3U 导入 ----------
@@ -456,10 +464,10 @@ public class SettingsActivity extends Activity {
             tvImportStatus.setText("没有解析出有效频道，请检查 M3U 内容格式");
             return;
         }
-        int total = ElderApp.store.appendLive(parsed);
-        tvImportStatus.setText("成功导入 " + parsed.size() + " 个频道，当前共 " + total + " 个");
-        renderChannelRows(ElderApp.store.loadLive());
-        Toast.makeText(this, "导入完成，共 " + total + " 个频道", Toast.LENGTH_SHORT).show();
+        int total = ElderApp.store.appendExtraLive(parsed);
+        tvImportStatus.setText("成功导入 " + parsed.size() + " 个频道到扩展列表（共 " + total + " 个），首页固定 10 台不变");
+        renderChannelRows();
+        Toast.makeText(this, "导入完成：扩展列表共 " + total + " 个，首页仍为固定 10 台", Toast.LENGTH_LONG).show();
     }
 
     private String download(String urlStr) {
@@ -493,12 +501,13 @@ public class SettingsActivity extends Activity {
     // ---------- 自动检测并修复 ----------
     private void autoFixNow() {
         // 先保存当前编辑的内容，避免修复结果被旧数据覆盖
-        ElderApp.store.saveLive(collectRows());
+        ElderApp.store.saveLive(collectHomeRows());
+        ElderApp.store.saveExtraLive(collectExtraRows());
         btnAutoFix.setEnabled(false);
-        tvAutoFixStatus.setText("正在检测全部频道并自动更换失效源，请稍候…");
+        tvAutoFixStatus.setText("正在检测首页 10 台并自动更换失效源，请稍候…");
         autoRepair.patrol(0, (checked, broken, fixed) -> {
             btnAutoFix.setEnabled(true);
-            renderChannelRows(ElderApp.store.loadLive());
+            renderChannelRows();
             if (broken == 0) {
                 tvAutoFixStatus.setText("检测完成：" + checked + " 个频道全部可用");
             } else {
@@ -556,7 +565,8 @@ public class SettingsActivity extends Activity {
 
     // ---------- 保存 / 恢复 ----------
     private void save() {
-        ElderApp.store.saveLive(collectRows());
+        ElderApp.store.saveLive(collectHomeRows());
+        ElderApp.store.saveExtraLive(collectExtraRows());
         ElderApp.store.setBootAutostart(cbBoot.isChecked());
         ElderApp.store.setAutoRepair(cbAutoRepair.isChecked());
         Toast.makeText(this, "已保存", Toast.LENGTH_SHORT).show();
@@ -565,10 +575,10 @@ public class SettingsActivity extends Activity {
 
     private void reset() {
         ElderApp.store.resetLive();
-        renderChannelRows(ElderApp.store.loadLive());
+        renderChannelRows();
         cbBoot.setChecked(true);
         setStartupMode(0);
-        tvImportStatus.setText("已恢复默认频道，可点上方按钮搜索或导入最新直播源");
+        tvImportStatus.setText("已恢复默认 10 台并清空扩展列表，可点上方按钮更新直播源");
     }
 
     private void goHome() {
