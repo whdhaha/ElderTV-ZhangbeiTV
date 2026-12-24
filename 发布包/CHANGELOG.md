@@ -1,5 +1,9 @@
 # 更新说明 · Changelog
 
+## v5.48（2026-12-24，versionCode 55）— 首页卡片恢复整体垂直居中
+- 修复 v5.47 把 GridView 高度改为 `match_parent` 后卡片靠上的问题：XML 恢复 `wrap_content` + `layout_gravity="center"`。
+- `MainActivity.fitGridHeight()` 按频道行数（3 列、单行 96dp、行距 14dp）计算所需高度，未超过父容器可用高度时按内容高度居中显示；超过时限制为可用高度并启用 GridView 内部滚动。
+
 ## v5.47（2026-12-24，versionCode 54）— 固定 10 台不变，新增频道从第 11 台起显示
 - 修正 v5.46 扩展频道「只存不播」的问题：`ChannelStore.loadLive()` 返回「固定 10 台 + 扩展频道」，`saveLive()` 同步固定 10 台线路并按顺序保存扩展频道。
 - 前 10 台名称、顺序、数量仍永久锁定；搜索「添加」与 M3U 导入的新频道从第 11 台起追加到首页，可直接点击播放，遥控器两位数键（如 `1`+`1`）与播放页左右切线均支持。
