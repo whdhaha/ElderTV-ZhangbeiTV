@@ -91,8 +91,7 @@
             <GridView
                 android:id="@+id/gridView"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center"
+                android:layout_height="match_parent"
                 android:layout_marginLeft="52dp"
                 android:layout_marginRight="52dp"
                 android:numColumns="3"
@@ -108,7 +107,7 @@
             android:id="@+id/tvHint"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="按数字 1-9 选台   ·   10 按 1 再按 0   ·   确定键打开"
+            android:text="按数字 1-9 选台   ·   10 及以上按 1 再按数字   ·   确定键打开"
             android:textSize="18sp"
             android:textColor="#000000"
             android:textStyle="bold"
