@@ -395,44 +395,27 @@
             android:layout_marginTop="8dp"
             android:layout_marginBottom="16dp" />
 
-        <!-- 仅当 24 小时内发生未捕获异常时显示，用于远程定位闪退原因 -->
-        <TextView
-            android:id="@+id/tvCrash"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:visibility="gone"
-            android:background="#4A1010"
-            android:padding="12dp"
-            android:textColor="#FFCDD2"
-            android:textSize="15sp"
-            android:layout_marginBottom="16dp" />
-
-        </LinearLayout>
-    </ScrollView>
-
-    <!-- 固定底栏：开机自启与保存/恢复/回原系统始终可见，无需滑到最底部 -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:background="#132C47"
-        android:paddingLeft="24dp"
-        android:paddingRight="24dp"
-        android:paddingTop="10dp"
-        android:paddingBottom="12dp">
-
         <View
             android:layout_width="match_parent"
             android:layout_height="2dp"
             android:background="#1B3A5C"
-            android:layout_marginBottom="6dp" />
+            android:layout_marginVertical="20dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="⑦ 开机自启与打开方式"
+            android:textSize="24sp"
+            android:textColor="#FDE047"
+            android:textStyle="bold"
+            android:layout_marginBottom="8dp" />
 
         <CheckBox
             android:id="@+id/cbBoot"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="开机自动打开本系统"
-            android:textSize="22sp"
+            android:textSize="21sp"
             android:textColor="#FFFFFF"
             android:layout_marginBottom="4dp" />
 
@@ -440,15 +423,15 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="打开软件后直接进入（点一下即生效）"
-            android:textSize="18sp"
+            android:textSize="17sp"
             android:textColor="#A0C4FF"
-            android:layout_marginBottom="6dp" />
+            android:layout_marginBottom="8dp" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
-            android:layout_marginBottom="10dp">
+            android:layout_marginBottom="16dp">
 
             <Button
                 android:id="@+id/btnStartHome"
@@ -483,6 +466,38 @@
                 android:background="@drawable/btn_start_off" />
         </LinearLayout>
 
+        <!-- 仅当 24 小时内发生未捕获异常时显示，用于远程定位闪退原因 -->
+        <TextView
+            android:id="@+id/tvCrash"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:visibility="gone"
+            android:background="#4A1010"
+            android:padding="12dp"
+            android:textColor="#FFCDD2"
+            android:textSize="15sp"
+            android:layout_marginBottom="16dp" />
+
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- 固定底栏：仅保留保存/恢复默认/回到原系统三个按钮，缩小体积、始终可见 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:background="#132C47"
+        android:paddingLeft="24dp"
+        android:paddingRight="24dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="8dp">
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="2dp"
+            android:background="#1B3A5C"
+            android:layout_marginBottom="8dp" />
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -493,9 +508,9 @@
                 android:id="@+id/btnSave"
                 android:layout_width="0dp"
                 android:layout_weight="1"
-                android:layout_height="72dp"
+                android:layout_height="52dp"
                 android:text="保存"
-                android:textSize="24sp"
+                android:textSize="20sp"
                 android:textColor="#FFFFFF"
                 android:background="@drawable/btn_small_selector" />
 
@@ -503,10 +518,10 @@
                 android:id="@+id/btnReset"
                 android:layout_width="0dp"
                 android:layout_weight="1"
-                android:layout_height="72dp"
-                android:layout_marginStart="12dp"
+                android:layout_height="52dp"
+                android:layout_marginStart="8dp"
                 android:text="恢复默认"
-                android:textSize="24sp"
+                android:textSize="20sp"
                 android:textColor="#FFFFFF"
                 android:background="@drawable/btn_small_selector" />
 
@@ -514,10 +529,10 @@
                 android:id="@+id/btnHome"
                 android:layout_width="0dp"
                 android:layout_weight="1"
-                android:layout_height="72dp"
-                android:layout_marginStart="12dp"
+                android:layout_height="52dp"
+                android:layout_marginStart="8dp"
                 android:text="回到原系统"
-                android:textSize="22sp"
+                android:textSize="18sp"
                 android:textColor="#FFFFFF"
                 android:background="@drawable/btn_small_selector" />
         </LinearLayout>

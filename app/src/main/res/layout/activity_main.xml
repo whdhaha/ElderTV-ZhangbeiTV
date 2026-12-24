@@ -11,96 +11,57 @@
         android:layout_height="match_parent"
         android:contentDescription="@null" />
 
+    <!-- 卡片内容层：顶部留出 topBar 高度，卡片区固定居中，滚动只在视窗内部发生 -->
     <LinearLayout
+        android:id="@+id/contentLayer"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
-        android:clipChildren="false"
-        android:padding="12dp">
+        android:clipChildren="true"
+        android:paddingLeft="12dp"
+        android:paddingRight="12dp"
+        android:paddingBottom="12dp">
 
-        <LinearLayout
+        <!-- 顶部栏占位，高度由代码同步为 topBar 实测高度 -->
+        <View
+            android:id="@+id/topSpacer"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:layout_marginBottom="4dp">
+            android:layout_height="72dp" />
 
-            <TextView
-                android:id="@+id/tvClock"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="08:00"
-                android:textSize="42sp"
-                android:textColor="#FFF7E8"
-                android:textStyle="bold"
-                android:shadowColor="#99000000"
-                android:shadowDx="0"
-                android:shadowDy="3"
-                android:shadowRadius="6" />
-
-            <!-- 日期与城市天气同列紧贴，间距 2dp -->
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_weight="1"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:gravity="center_horizontal">
-
-                <TextView
-                    android:id="@+id/tvDate"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="2026年12月23日  星期三"
-                    android:textSize="22sp"
-                    android:textColor="#FFE8C8"
-                    android:textStyle="bold"
-                    android:gravity="center" />
-
-                <TextView
-                    android:id="@+id/tvWeather"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="沈阳"
-                    android:textSize="18sp"
-                    android:textColor="#FFE8C8"
-                    android:textStyle="bold"
-                    android:shadowColor="#99000000"
-                    android:shadowDx="0"
-                    android:shadowDy="2"
-                    android:shadowRadius="4"
-                    android:gravity="center"
-                    android:layout_marginTop="2dp" />
-            </LinearLayout>
-
-            <Button
-                android:id="@+id/btnSettings"
-                android:layout_width="116dp"
-                android:layout_height="52dp"
-                android:text="设置"
-                android:textSize="20sp"
-                android:textColor="#3B2B26"
-                android:background="@drawable/btn_settings_white" />
-        </LinearLayout>
-
+        <!-- 固定舞台：严格裁剪，卡片绝不越过这里 -->
         <FrameLayout
+            android:id="@+id/cardStage"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
-            android:clipChildren="false">
+            android:clipChildren="true"
+            android:clipToPadding="true">
 
-            <GridView
-                android:id="@+id/gridView"
+            <!-- 居中视窗：高度按内容自适应、超出时占满舞台，自身位置始终居中不动 -->
+            <FrameLayout
+                android:id="@+id/cardViewport"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
-                android:layout_marginLeft="52dp"
-                android:layout_marginRight="52dp"
-                android:numColumns="3"
-                android:horizontalSpacing="14dp"
-                android:verticalSpacing="14dp"
-                android:clipChildren="false"
-                android:gravity="center"
-                android:scrollbars="none" />
+                android:paddingTop="10dp"
+                android:paddingBottom="10dp"
+                android:clipChildren="true"
+                android:clipToPadding="false">
+
+                <GridView
+                    android:id="@+id/gridView"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:layout_marginLeft="52dp"
+                    android:layout_marginRight="52dp"
+                    android:numColumns="3"
+                    android:horizontalSpacing="14dp"
+                    android:verticalSpacing="14dp"
+                    android:clipChildren="true"
+                    android:clipToPadding="true"
+                    android:gravity="center"
+                    android:scrollbars="none" />
+            </FrameLayout>
         </FrameLayout>
 
         <!-- 底部操作提示：无背景条，深棕字配淡白柔光阴影，压在满幅花朵上也清晰 -->
@@ -118,6 +79,75 @@
             android:shadowRadius="5"
             android:gravity="center"
             android:layout_marginTop="2dp" />
+    </LinearLayout>
+
+    <!-- 顶部时间与背景装饰层：置于卡片之上，背景牡丹与烟花始终完整可见 -->
+    <LinearLayout
+        android:id="@+id/topBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingLeft="12dp"
+        android:paddingRight="12dp"
+        android:paddingTop="12dp">
+
+        <TextView
+            android:id="@+id/tvClock"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="08:00"
+            android:textSize="42sp"
+            android:textColor="#FFF7E8"
+            android:textStyle="bold"
+            android:shadowColor="#99000000"
+            android:shadowDx="0"
+            android:shadowDy="3"
+            android:shadowRadius="6" />
+
+        <!-- 日期与城市天气同列紧贴，间距 2dp -->
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:gravity="center_horizontal">
+
+            <TextView
+                android:id="@+id/tvDate"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="2026年12月23日  星期三"
+                android:textSize="22sp"
+                android:textColor="#FFE8C8"
+                android:textStyle="bold"
+                android:gravity="center" />
+
+            <TextView
+                android:id="@+id/tvWeather"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="沈阳"
+                android:textSize="18sp"
+                android:textColor="#FFE8C8"
+                android:textStyle="bold"
+                android:shadowColor="#99000000"
+                android:shadowDx="0"
+                android:shadowDy="2"
+                android:shadowRadius="4"
+                android:gravity="center"
+                android:layout_marginTop="2dp" />
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/btnSettings"
+            android:layout_width="116dp"
+            android:layout_height="52dp"
+            android:text="设置"
+            android:textSize="20sp"
+            android:textColor="#3B2B26"
+            android:background="@drawable/btn_settings_white" />
     </LinearLayout>
 
     <!-- 临时状态提示：悬浮显示，不占用卡片空间 -->

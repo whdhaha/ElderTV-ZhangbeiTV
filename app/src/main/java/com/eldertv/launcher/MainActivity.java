@@ -27,6 +27,7 @@ import java.util.Locale;
 public class MainActivity extends Activity {
     private TextView tvClock, tvDate, tvWeather, tvHint, tvStatus;
     private Button btnSettings;
+    private View contentLayer, topBar, topSpacer, cardStage, cardViewport;
     private GridView gridView;
     private ChannelAdapter adapter;
     private List<Channel> channels = new ArrayList<>();
@@ -105,12 +106,18 @@ public class MainActivity extends Activity {
         tvHint = findViewById(R.id.tvHint);
         tvStatus = findViewById(R.id.tvStatus);
         btnSettings = findViewById(R.id.btnSettings);
+        contentLayer = findViewById(R.id.contentLayer);
+        topBar = findViewById(R.id.topBar);
+        topSpacer = findViewById(R.id.topSpacer);
+        cardStage = findViewById(R.id.cardStage);
+        cardViewport = findViewById(R.id.cardViewport);
         gridView = findViewById(R.id.gridView);
         festiveEffect = findViewById(R.id.festiveEffect);
 
         adapter = new ChannelAdapter();
         gridView.setAdapter(adapter);
         gridView.setOnItemClickListener((parent, view, position, id) -> openChannel(position));
+        topBar.post(this::fitTopBar);
 
         btnSettings.setOnClickListener(v ->
                 startActivity(new Intent(this, SettingsActivity.class)));
@@ -232,26 +239,39 @@ public class MainActivity extends Activity {
         tvStatus.setText("");
         adapter.notifyDataSetChanged();
         gridView.post(() -> {
+            fitTopBar();
             fitGridHeight();
             if (gridView.getChildCount() > 0) gridView.getChildAt(0).requestFocus();
         });
     }
 
-    /** 卡片整体在屏幕垂直居中：内容未超过可用高度时高度贴合内容，超出时占满并允许滚动 */
+    /** 顶部栏浮在最上层，用等高占位把卡片舞台压到顶部栏下方，绝不重叠 */
+    private void fitTopBar() {
+        int h = topBar.getHeight();
+        if (h <= 0) return;
+        ViewGroup.LayoutParams sp = topSpacer.getLayoutParams();
+        if (sp.height != h) {
+            sp.height = h;
+            topSpacer.setLayoutParams(sp);
+            topSpacer.post(this::fitGridHeight);
+        }
+    }
+
+    /** 卡片视窗固定在居中区域：内容放得下时贴合内容居中，超出时视窗高度不变、只在视窗内滚动 */
     private void fitGridHeight() {
-        View parent = (View) gridView.getParent();
-        int maxH = parent.getHeight();
+        int maxH = cardStage.getHeight();
         if (maxH <= 0 || channels.isEmpty()) return;
         float d = getResources().getDisplayMetrics().density;
         int itemH = Math.round(96 * d); // 与 grid_item.xml 的 96dp 一致
         int gap = Math.round(14 * d);   // 与 activity_main.xml 的 verticalSpacing 14dp 一致
         int rows = (channels.size() + 2) / 3;
-        int need = rows * itemH + Math.max(0, rows - 1) * gap;
-        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) gridView.getLayoutParams();
+        int padV = cardViewport.getPaddingTop() + cardViewport.getPaddingBottom();
+        int need = rows * itemH + Math.max(0, rows - 1) * gap + padV;
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) cardViewport.getLayoutParams();
         int target = Math.min(need, maxH);
         if (lp.height != target) {
             lp.height = target;
-            gridView.setLayoutParams(lp);
+            cardViewport.setLayoutParams(lp);
         }
     }
 

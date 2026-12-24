@@ -2,26 +2,26 @@
 
 > 给老人用的超简化安卓电视桌面：**只有电视直播**，一屏 10 台，超大图标和大字，遥控器数字键一键选台，开机自启、可随时切回原系统。不刷机、不替换原系统、不含点播与视频通话。
 
-![长辈电视图标](https://github.com/whdhaha/ElderTV-ZhangbeiTV/releases/download/v5.48/icon.png)
+![长辈电视图标](https://github.com/whdhaha/ElderTV-ZhangbeiTV/releases/download/v5.49/icon.png)
 
-![长辈电视首页](https://github.com/whdhaha/ElderTV-ZhangbeiTV/releases/download/v5.48/home-v5.33.png)
+![长辈电视首页](https://github.com/whdhaha/ElderTV-ZhangbeiTV/releases/download/v5.49/home-v5.33.png)
 
-![选中发光细节](https://github.com/whdhaha/ElderTV-ZhangbeiTV/releases/download/v5.48/focus-glow-detail.png)
+![选中发光细节](https://github.com/whdhaha/ElderTV-ZhangbeiTV/releases/download/v5.49/focus-glow-detail.png)
 
 ## 直接下载安装包
 
-**[下载 长辈电视 v5.48 安装包（ElderTV-v5.48.apk）](https://github.com/whdhaha/ElderTV-ZhangbeiTV/releases/download/v5.48/ElderTV-v5.48.apk)**（约 5.6 MB）
+**[下载 长辈电视 v5.49 安装包（ElderTV-v5.49.apk）](https://github.com/whdhaha/ElderTV-ZhangbeiTV/releases/download/v5.49/ElderTV-v5.49.apk)**（约 5.6 MB）
 
 | 项目 | 内容 |
 |------|------|
-| 当前版本 | **v5.48**（versionCode 55） |
+| 当前版本 | **v5.49**（versionCode 56） |
 | 包名 | `com.eldertv.launcher` |
 | 适用系统 | Android 5.0+（minSdk 21 / targetSdk 34），安卓电视 / 机顶盒 / 安卓平板 |
-| 安装包文件 | `ElderTV-v5.48.apk`（即长辈电视-老年电视系统-v5.48.apk） |
-| 安装包 MD5 | `80307132cf7ed95af190c7410d7e4718` |
+| 安装包文件 | `ElderTV-v5.49.apk`（即长辈电视-老年电视系统-v5.49.apk） |
+| 安装包 MD5 | `c2fa2e6ffc0e6609fd4b82cf41deae32` |
 | 签名 SHA256 | `C5:84:B6:76:E8:82:C3:C8:EC:AE:67:95:ED:1E:2C:8E:FB:C2:37:EB:62:BC:D7:89:F8:66:E7:78:01:9C:77:BD` |
 
-完整版本历史见 [发布包/CHANGELOG.md](发布包/CHANGELOG.md)，本次更新说明见 [发布包/RELEASE_NOTES_v5.48.md](发布包/RELEASE_NOTES_v5.48.md)。
+完整版本历史见 [发布包/CHANGELOG.md](发布包/CHANGELOG.md)，本次更新说明见 [发布包/RELEASE_NOTES_v5.49.md](发布包/RELEASE_NOTES_v5.49.md)。
 
 ## 给长辈用：三步装好
 
@@ -40,9 +40,9 @@
 | 9 | 辽宁卫视 |
 | 10 | 湖南卫视（先按 `1` 再按 `0`） |
 
-首页 1~8 央视、9 辽宁、10 湖南的名称、顺序、数量永久锁定，搜索或导入更多频道不会顶掉或改名；自动修复仍会更新线路。新增频道从第 11 台起追加到首页，可直接点击观看，遥控器按 `1` 再按 `1` 进第 11 台，超过一屏可滚动。
+首页 1~8 央视、9 辽宁、10 湖南的名称、顺序、数量永久锁定，搜索或导入更多频道不会顶掉或改名；自动修复仍会更新线路。新增频道从第 11 台起追加到首页，可直接点击观看，遥控器按 `1` 再按 `1` 进第 11 台，超过一屏可在居中视窗内滚动。
 
-卡片区域按内容高度整体垂直居中，新增频道放不下时自动滚动。3 列圆角磨砂白卡，大数字居中紧贴两行频道文字，字号用 `dp`，不受电视系统大字体缩放影响。新春红色动态背景，底部与两侧牡丹摇曳、烟花上冲绽放；选中卡片亮金边框 + 柔光外发光 + 浮起阴影。日期下方显示城市与实时天气（默认沈阳，可在设置页改）。
+卡片区域固定在居中视窗内：放得下时整体垂直居中，上滑或新增频道滚动时只在视窗内部滚动，卡片不会上移遮挡顶部时间、日期、天气、设置栏与动态背景。3 列圆角磨砂白卡，大数字居中紧贴两行频道文字，字号用 `dp`，不受电视系统大字体缩放影响。新春红色动态背景，底部与两侧牡丹摇曳、烟花上冲绽放；选中卡片亮金边框 + 柔光外发光 + 浮起阴影。日期下方显示城市与实时天气（默认沈阳，可在设置页改）。
 
 ## 遥控器操作
 
@@ -63,18 +63,18 @@
 - **弱网省流量**：主线路低码率 CDN，ExoPlayer 限制最高 1.5 Mbps、缓冲目标 12 秒 / 4 MB，约 500 KB/s 即可稳定观看；央视 2/3/7/8 备有低码率备用池。
 - **音量增强**：播放链路安全增益 +8 dB 与软限幅，央视等音量偏小频道更清楚，不破音。
 - **远程自动更新**：设置页首次授权后，异地自动检查、下载、校验 MD5、安装；首页不加任何按钮。
-- **打开软件三选一**：设置页底部可切换「首页选台 / 中央一套 / 上次频道」，按遥控器 Home 键可回原系统。
+- **打开软件三选一**：设置页「⑦ 开机自启与打开方式」中可切换「首页选台 / 中央一套 / 上次频道」，按遥控器 Home 键可回原系统。
 - **前 10 台永久锁定 + 新增从第 11 台起（v5.47）**：首页 1~8 央视、9 辽宁、10 湖南不可增删改名，自动修复只更新线路；搜索与 M3U 导入的新频道从第 11 台起显示在首页并可直接播放，手动编辑中前 10 台名称锁定不可改，异常时在设置页底部显示崩溃诊断信息。
 
 ## 设置页（家人维护用，长辈平时无需进入）
 
 **① 搜索并添加频道**：输入频道名自动搜索多个公开源库、逐条真播检测；固定 10 台同名频道显示「更新线路」，其它频道显示「添加」并追加到首页第 11 台起，批量添加按钮已隐藏。
 
-![设置页-添加频道](https://github.com/whdhaha/ElderTV-ZhangbeiTV/releases/download/v5.48/settings-add-channel.png)
+![设置页-添加频道](https://github.com/whdhaha/ElderTV-ZhangbeiTV/releases/download/v5.49/settings-add-channel.png)
 
-**② 开机自启与固定底栏**：开机自动打开、打开软件后直接进入（首页选台 / 中央一套 / 上次频道）、保存 / 恢复默认 / 回到原系统始终固定在底部。
+**⑦ 开机自启与打开方式（v5.49）**：开机自动打开、打开软件后直接进入（首页选台 / 中央一套 / 上次频道）已移入设置内容区；底部固定栏精简为「保存 / 恢复默认 / 回到原系统」三个小按钮，防长辈误改。
 
-![设置页-开机启动](https://github.com/whdhaha/ElderTV-ZhangbeiTV/releases/download/v5.48/settings-boot.png)
+![设置页-开机启动](https://github.com/whdhaha/ElderTV-ZhangbeiTV/releases/download/v5.49/settings-boot.png)
 
 
 ## 源码构建
