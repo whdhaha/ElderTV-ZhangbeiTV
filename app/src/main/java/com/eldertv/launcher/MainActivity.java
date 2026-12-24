@@ -14,6 +14,7 @@ import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
 import android.widget.BaseAdapter;
 import android.widget.Button;
+import android.widget.FrameLayout;
 import android.widget.GridView;
 import android.widget.TextView;
 
@@ -231,8 +232,27 @@ public class MainActivity extends Activity {
         tvStatus.setText("");
         adapter.notifyDataSetChanged();
         gridView.post(() -> {
+            fitGridHeight();
             if (gridView.getChildCount() > 0) gridView.getChildAt(0).requestFocus();
         });
+    }
+
+    /** 卡片整体在屏幕垂直居中：内容未超过可用高度时高度贴合内容，超出时占满并允许滚动 */
+    private void fitGridHeight() {
+        View parent = (View) gridView.getParent();
+        int maxH = parent.getHeight();
+        if (maxH <= 0 || channels.isEmpty()) return;
+        float d = getResources().getDisplayMetrics().density;
+        int itemH = Math.round(96 * d); // 与 grid_item.xml 的 96dp 一致
+        int gap = Math.round(14 * d);   // 与 activity_main.xml 的 verticalSpacing 14dp 一致
+        int rows = (channels.size() + 2) / 3;
+        int need = rows * itemH + Math.max(0, rows - 1) * gap;
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) gridView.getLayoutParams();
+        int target = Math.min(need, maxH);
+        if (lp.height != target) {
+            lp.height = target;
+            gridView.setLayoutParams(lp);
+        }
     }
 
     private void openChannel(int position) {
