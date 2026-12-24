@@ -2,19 +2,22 @@
 
 > 给老人用的超简化安卓电视桌面：**只有电视直播**，一屏 10 台，超大图标和大字，遥控器数字键一键选台，开机自启、可随时切回原系统。不刷机、不替换原系统、不含点播与视频通话。
 
-![长辈电视图标](https://github.com/whdhaha/ElderTV/raw/main/%E5%8F%91%E5%B8%83%E5%8C%85/icon.png)
+![长辈电视图标](https://github.com/whdhaha/ElderTV/releases/download/v5.45/icon.png)
 
-![长辈电视首页](https://github.com/whdhaha/ElderTV/raw/main/%E5%8F%91%E5%B8%83%E5%8C%85/screenshots/home-v5.33.png)
+![长辈电视首页](https://github.com/whdhaha/ElderTV/releases/download/v5.45/home-v5.33.png)
+
+![选中发光细节](https://github.com/whdhaha/ElderTV/releases/download/v5.45/focus-glow-detail.png)
 
 ## 直接下载安装包
 
-**[下载 长辈电视-老年电视系统-v5.45.apk](https://github.com/whdhaha/ElderTV/raw/main/%E5%8F%91%E5%B8%83%E5%8C%85/%E9%95%BF%E8%BE%88%E7%94%B5%E8%A7%86-%E8%80%81%E5%B9%B4%E7%94%B5%E8%A7%86%E7%B3%BB%E7%BB%9F-v5.45.apk)**（约 5.6 MB）
+**[下载 长辈电视 v5.45 安装包（ElderTV-v5.45.apk）](https://github.com/whdhaha/ElderTV/releases/download/v5.45/ElderTV-v5.45.apk)**（约 5.6 MB）
 
 | 项目 | 内容 |
 |------|------|
 | 当前版本 | **v5.45**（versionCode 52） |
 | 包名 | `com.eldertv.launcher` |
 | 适用系统 | Android 5.0+（minSdk 21 / targetSdk 34），安卓电视 / 机顶盒 / 安卓平板 |
+| 安装包文件 | `ElderTV-v5.45.apk`（即长辈电视-老年电视系统-v5.45.apk） |
 | 安装包 MD5 | `dec0e232a8435e49417357982d945bb9` |
 | 签名 SHA256 | `C5:84:B6:76:E8:82:C3:C8:EC:AE:67:95:ED:1E:2C:8E:FB:C2:37:EB:62:BC:D7:89:F8:66:E7:78:01:9C:77:BD` |
 
