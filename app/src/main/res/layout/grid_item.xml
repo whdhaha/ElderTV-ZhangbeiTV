@@ -9,6 +9,7 @@
     android:paddingLeft="8dp"
     android:paddingRight="8dp"
     android:background="@drawable/btn_channel_selector"
+    android:elevation="4dp"
     android:stateListAnimator="@animator/focus_scale"
     android:focusable="true">
 
