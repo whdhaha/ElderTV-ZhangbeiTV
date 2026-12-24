@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">长辈电视</string>
+    <string name="auto_install_desc">仅在本系统收到远程更新包时，自动点击系统安装确认按钮，实现无人值守更新；不读取任何屏幕内容。</string>
+</resources>

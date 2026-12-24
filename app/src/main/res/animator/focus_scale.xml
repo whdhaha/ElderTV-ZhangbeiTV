@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 选中：轻微放大并把卡片抬升，系统按圆角轮廓投射真实浮起阴影 -->
+    <item android:state_focused="true">
+        <set>
+            <objectAnimator
+                android:propertyName="scaleX"
+                android:valueTo="1.04"
+                android:duration="160" />
+            <objectAnimator
+                android:propertyName="scaleY"
+                android:valueTo="1.04"
+                android:duration="160" />
+            <objectAnimator
+                android:propertyName="translationZ"
+                android:valueTo="14dp"
+                android:valueType="floatType"
+                android:duration="160" />
+        </set>
+    </item>
+    <item android:state_pressed="true">
+        <set>
+            <objectAnimator
+                android:propertyName="scaleX"
+                android:valueTo="1.01"
+                android:duration="100" />
+            <objectAnimator
+                android:propertyName="scaleY"
+                android:valueTo="1.01"
+                android:duration="100" />
+            <objectAnimator
+                android:propertyName="translationZ"
+                android:valueTo="7dp"
+                android:valueType="floatType"
+                android:duration="100" />
+        </set>
+    </item>
+    <item>
+        <set>
+            <objectAnimator
+                android:propertyName="scaleX"
+                android:valueTo="1.0"
+                android:duration="160" />
+            <objectAnimator
+                android:propertyName="scaleY"
+                android:valueTo="1.0"
+                android:duration="160" />
+            <objectAnimator
+                android:propertyName="translationZ"
+                android:valueTo="0dp"
+                android:valueType="floatType"
+                android:duration="160" />
+        </set>
+    </item>
+</selector>

@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#8B0C12">
+
+    <!-- 唯一动态背景层：新春底图 + 底部与两侧花朵摇曳 + 烟花绽放 + 牡丹飘起，整体绘制，位于卡片之下 -->
+    <com.eldertv.launcher.FestiveEffectView
+        android:id="@+id/festiveEffect"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@null" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:clipChildren="false"
+        android:padding="12dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginBottom="4dp">
+
+            <TextView
+                android:id="@+id/tvClock"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="08:00"
+                android:textSize="42sp"
+                android:textColor="#FFF7E8"
+                android:textStyle="bold"
+                android:shadowColor="#99000000"
+                android:shadowDx="0"
+                android:shadowDy="3"
+                android:shadowRadius="6" />
+
+            <!-- 日期与城市天气同列紧贴，间距 2dp -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:gravity="center_horizontal">
+
+                <TextView
+                    android:id="@+id/tvDate"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="2026年12月23日  星期三"
+                    android:textSize="22sp"
+                    android:textColor="#FFE8C8"
+                    android:textStyle="bold"
+                    android:gravity="center" />
+
+                <TextView
+                    android:id="@+id/tvWeather"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="沈阳"
+                    android:textSize="18sp"
+                    android:textColor="#FFE8C8"
+                    android:textStyle="bold"
+                    android:shadowColor="#99000000"
+                    android:shadowDx="0"
+                    android:shadowDy="2"
+                    android:shadowRadius="4"
+                    android:gravity="center"
+                    android:layout_marginTop="2dp" />
+            </LinearLayout>
+
+            <Button
+                android:id="@+id/btnSettings"
+                android:layout_width="116dp"
+                android:layout_height="52dp"
+                android:text="设置"
+                android:textSize="20sp"
+                android:textColor="#3B2B26"
+                android:background="@drawable/btn_settings_white" />
+        </LinearLayout>
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:clipChildren="false">
+
+            <GridView
+                android:id="@+id/gridView"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:layout_marginLeft="52dp"
+                android:layout_marginRight="52dp"
+                android:numColumns="3"
+                android:horizontalSpacing="14dp"
+                android:verticalSpacing="14dp"
+                android:clipChildren="false"
+                android:gravity="center"
+                android:scrollbars="none" />
+        </FrameLayout>
+
+        <!-- 底部操作提示：无背景条，深棕字配淡白柔光阴影，压在满幅花朵上也清晰 -->
+        <TextView
+            android:id="@+id/tvHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="按数字 1-9 选台   ·   10 按 1 再按 0   ·   确定键打开"
+            android:textSize="18sp"
+            android:textColor="#000000"
+            android:textStyle="bold"
+            android:shadowColor="#D9FFFFFF"
+            android:shadowDx="0"
+            android:shadowDy="0"
+            android:shadowRadius="5"
+            android:gravity="center"
+            android:layout_marginTop="2dp" />
+    </LinearLayout>
+
+    <!-- 临时状态提示：悬浮显示，不占用卡片空间 -->
+    <TextView
+        android:id="@+id/tvStatus"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="46dp"
+        android:text=""
+        android:textSize="20sp"
+        android:textColor="#B3261E"
+        android:textStyle="bold"
+        android:shadowColor="#CCFFFFFF"
+        android:shadowDx="0"
+        android:shadowDy="0"
+        android:shadowRadius="5"
+        android:gravity="center" />
+</FrameLayout>

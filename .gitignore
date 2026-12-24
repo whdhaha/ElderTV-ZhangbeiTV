@@ -1,0 +1,12 @@
+# 签名私钥与密钥库（切勿提交到公开仓库）
+*.jks
+*.keystore
+local.properties
+
+# Gradle / 构建产物
+.gradle/
+build/
+app/build/
+*.iml
+.idea/
+.DS_Store

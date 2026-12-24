@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 选中态：金色柔光外发光 + 亮金边框纯白卡片 -->
+    <item android:state_focused="true">
+        <layer-list>
+            <item
+                android:left="-10dp"
+                android:right="-10dp"
+                android:top="-10dp"
+                android:bottom="-10dp">
+                <nine-patch android:src="@drawable/glow_gold" />
+            </item>
+            <item>
+                <shape android:shape="rectangle">
+                    <solid android:color="#FFFFFFFF" />
+                    <stroke android:width="8dp" android:color="#FFD54F" />
+                    <corners android:radius="14dp" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+    <!-- 按下态：同色柔光略收，深金反馈 -->
+    <item android:state_pressed="true">
+        <layer-list>
+            <item
+                android:left="-7dp"
+                android:right="-7dp"
+                android:top="-7dp"
+                android:bottom="-7dp">
+                <nine-patch android:src="@drawable/glow_gold" />
+            </item>
+            <item>
+                <shape android:shape="rectangle">
+                    <solid android:color="#FFFAF0" />
+                    <stroke android:width="8dp" android:color="#F5B301" />
+                    <corners android:radius="14dp" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#CCFFFFFF" />
+            <stroke android:width="2dp" android:color="#FFFFFF" />
+            <corners android:radius="14dp" />
+        </shape>
+    </item>
+</selector>

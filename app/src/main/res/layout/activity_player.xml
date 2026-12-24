@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#000000">
+
+    <androidx.media3.ui.PlayerView
+        android:id="@+id/playerView"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        app:use_controller="false"
+        app:resize_mode="fit"
+        app:surface_type="surface_view" />
+
+    <TextView
+        android:id="@+id/tvName"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|start"
+        android:layout_margin="32dp"
+        android:text="中央一台"
+        android:textSize="40sp"
+        android:textColor="#FFFFFF"
+        android:textStyle="bold"
+        android:background="#99000000"
+        android:padding="16dp" />
+
+    <TextView
+        android:id="@+id/tvHint"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|end"
+        android:layout_margin="32dp"
+        android:text=""
+        android:textSize="20sp"
+        android:textColor="#CCCCCC"
+        android:background="#99000000"
+        android:padding="12dp" />
+
+    <TextView
+        android:id="@+id/tvMessage"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:gravity="center"
+        android:visibility="gone"
+        android:text=""
+        android:textSize="32sp"
+        android:textColor="#FFFFFF"
+        android:textStyle="bold"
+        android:background="#CC000000"
+        android:padding="32dp" />
+
+    <LinearLayout
+        android:id="@+id/controlBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:orientation="horizontal"
+        android:gravity="center"
+        android:background="#CC000000"
+        android:padding="24dp">
+
+        <Button
+            android:id="@+id/btnPrev"
+            android:layout_width="220dp"
+            android:layout_height="80dp"
+            android:text="上一个台"
+            android:textSize="26sp"
+            android:textColor="#FFFFFF"
+            android:background="@drawable/btn_small_selector" />
+
+        <Button
+            android:id="@+id/btnNext"
+            android:layout_width="220dp"
+            android:layout_height="80dp"
+            android:layout_marginStart="32dp"
+            android:text="下一个台"
+            android:textSize="26sp"
+            android:textColor="#FFFFFF"
+            android:background="@drawable/btn_small_selector" />
+
+        <Button
+            android:id="@+id/btnBack"
+            android:layout_width="220dp"
+            android:layout_height="80dp"
+            android:layout_marginStart="32dp"
+            android:text="返回列表"
+            android:textSize="26sp"
+            android:textColor="#FFFFFF"
+            android:background="@drawable/btn_small_selector" />
+    </LinearLayout>
+</FrameLayout>
