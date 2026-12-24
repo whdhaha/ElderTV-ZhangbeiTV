@@ -8,13 +8,13 @@
 
 ## 版本信息
 
-- 当前版本：**v5.47**（versionCode 54）
+- 当前版本：**v5.48**（versionCode 55）
 - 包名：`com.eldertv.launcher`
 - 兼容：Android 5.0+（minSdk 21 / targetSdk 34），安卓电视 / 机顶盒
-- 安装包：`长辈电视-老年电视系统-v5.47.apk`（5.6 MB，MD5：`89220436d34eee4c9ded11ab631fee46`）
+- 安装包：`长辈电视-老年电视系统-v5.48.apk`（5.6 MB，MD5：`80307132cf7ed95af190c7410d7e4718`）
 - 签名 SHA256：`C5:84:B6:76:E8:82:C3:C8:EC:AE:67:95:ED:1E:2C:8E:FB:C2:37:EB:62:BC:D7:89:F8:66:E7:78:01:9C:77:BD`
 
-完整版本历史见 [CHANGELOG.md](CHANGELOG.md)，本次发布说明见 [RELEASE_NOTES_v5.47.md](RELEASE_NOTES_v5.47.md)。
+完整版本历史见 [CHANGELOG.md](CHANGELOG.md)，本次发布说明见 [RELEASE_NOTES_v5.48.md](RELEASE_NOTES_v5.48.md)。
 
 ## 默认频道
 
@@ -50,7 +50,7 @@
 
 ## 安装
 
-1. 下载 `长辈电视-老年电视系统-v5.47.apk`，拷到 U 盘后插到电视/盒子安装。
+1. 下载 `长辈电视-老年电视系统-v5.48.apk`，拷到 U 盘后插到电视/盒子安装。
 2. 首次如提示「禁止安装未知来源」，到 设置 → 安全 → 打开「未知来源安装」。
 3. 从任意旧版覆盖安装即可（同一签名），频道、备用线路与设置都会保留。
 4. 开机自启默认开启；部分国产 ROM 需在系统「自启动管理」里允许本应用自启。
