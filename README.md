@@ -64,6 +64,17 @@
 - **打开软件三选一**：设置页底部可切换「首页选台 / 中央一套 / 上次频道」，按遥控器 Home 键可回原系统。
 - **加台与管理**：设置页支持多源库并发搜索与真播检测、一键添加、M3U 导入、手动编辑（默认收起，防止长辈误改）、城市天气设置；异常时在设置页底部显示崩溃诊断信息。
 
+## 设置页（家人维护用，长辈平时无需进入）
+
+**① 搜索并一键添加频道**：输入频道名自动搜索多个公开源库、逐条真播检测，一键写入可用线路。
+
+![设置页-添加频道](https://github.com/whdhaha/ElderTV-ZhangbeiTV/releases/download/v5.45/settings-add-channel.png)
+
+**② 开机自启与固定底栏**：开机自动打开、打开软件后直接进入（首页选台 / 中央一套 / 上次频道）、保存 / 恢复默认 / 回到原系统始终固定在底部。
+
+![设置页-开机启动](https://github.com/whdhaha/ElderTV-ZhangbeiTV/releases/download/v5.45/settings-boot.png)
+
+
 ## 源码构建
 
 标准 Android Gradle 工程（Java + Gradle 8.2 + JDK 17 + Android SDK 34），根目录即工程目录。
