@@ -45,6 +45,9 @@ public class ChannelStore {
     private static final String KEY_HUNAN_VOD_V536 = "hunan_vod_fix_v536";
     /** v5.38：修复央视 2/3/7/8 被误换到慢速备用后反复卡顿的问题 */
     private static final String KEY_CCTV_SMOOTH_V538 = "cctv_smooth_fix_v538";
+    /** v5.46：首页固定 10 台锁定；额外搜索/导入频道单独存放，不影响首页 */
+    private static final String KEY_EXTRA_LIVE = "channels_extra";
+    private static final String KEY_LOCK10_V546 = "lock_home10_v546";
 
     private static final String HUNAN_VOD_URL = "txmov2.a.kwimgs.com/bs3/video-hls/5199687338554291078_hlsb.m3u8";
 
@@ -93,6 +96,11 @@ public class ChannelStore {
 
     public ChannelStore(Context context) {
         prefs = context.getSharedPreferences(PREF, Context.MODE_PRIVATE);
+        // 最先执行：把旧版第 11 台及以后的频道迁到扩展列表，首页从此永久锁定 10 台
+        if (!prefs.getBoolean(KEY_LOCK10_V546, false)) {
+            lockHomeTenV546();
+            prefs.edit().putBoolean(KEY_LOCK10_V546, true).apply();
+        }
         if (!prefs.getBoolean(KEY_INIT, false)) {
             upgradeDefaults();
             prefs.edit().putBoolean(KEY_INIT, true).apply();
@@ -485,31 +493,60 @@ public class ChannelStore {
         return c;
     }
 
+    /** 首页固定 10 台：名称、顺序、数量永远以 defaultLive() 为准，仅同步已保存的可用线路 */
     public List<Channel> loadLive() {
+        List<Channel> fixed = defaultLive();
         String json = prefs.getString(KEY_LIVE, null);
-        if (TextUtils.isEmpty(json)) return defaultLive();
+        if (TextUtils.isEmpty(json)) return fixed;
         try {
             JSONArray arr = new JSONArray(json);
-            List<Channel> list = new ArrayList<>();
+            Map<String, Channel> stored = new HashMap<>();
             for (int i = 0; i < arr.length(); i++) {
-                list.add(parseChannel(arr.getJSONObject(i), i));
+                JSONObject o = arr.getJSONObject(i);
+                String name = o.optString("name", "");
+                if (!TextUtils.isEmpty(name)) stored.put(name, parseChannel(o, 0));
             }
-            return list;
-        } catch (Exception e) {
-            return defaultLive();
-        }
+            for (Channel c : fixed) {
+                Channel s = stored.get(c.name);
+                if (s != null && !TextUtils.isEmpty(s.url)) {
+                    c.url = s.url;
+                    c.backups = s.backups == null ? new ArrayList<>() : new ArrayList<>(s.backups);
+                }
+            }
+        } catch (Exception ignored) {}
+        return fixed;
     }
 
+    /** 只保存固定 10 台的线路，忽略传入列表里的名称修改与新增频道 */
     public void saveLive(List<Channel> channels) {
+        Map<String, Channel> incoming = new HashMap<>();
+        if (channels != null) {
+            for (Channel c : channels) {
+                if (c != null && c.name != null) incoming.put(c.name, c);
+            }
+        }
+        String json = prefs.getString(KEY_LIVE, null);
+        if (!TextUtils.isEmpty(json)) {
+            try {
+                JSONArray arr = new JSONArray(json);
+                for (int i = 0; i < arr.length(); i++) {
+                    JSONObject o = arr.getJSONObject(i);
+                    String name = o.optString("name", "");
+                    if (!incoming.containsKey(name)) incoming.put(name, parseChannel(o, 0));
+                }
+            } catch (Exception ignored) {}
+        }
         JSONArray arr = new JSONArray();
-        for (Channel c : channels) {
+        for (Channel c : defaultLive()) {
+            Channel src = incoming.get(c.name);
             JSONObject o = new JSONObject();
             try {
                 o.put("name", c.name);
-                o.put("url", c.url == null ? "" : c.url);
+                o.put("url", src != null && !TextUtils.isEmpty(src.url) ? src.url : c.url);
                 JSONArray ba = new JSONArray();
-                if (c.backups != null) {
-                    for (String u : c.backups) ba.put(u);
+                List<String> backups = src != null ? src.backups : c.backups;
+                if (backups != null) {
+                    for (String u : backups) if (!TextUtils.isEmpty(u)) ba.put(u);
                 }
                 o.put("backups", ba);
             } catch (Exception ignored) {}
@@ -534,22 +571,100 @@ public class ChannelStore {
         return changed;
     }
 
-    /** 追加 M3U 解析出来的频道（按名称去重） */
-    public int appendLive(List<Channel> parsed) {
-        List<Channel> cur = loadLive();
-        for (Channel p : parsed) {
-            boolean exists = false;
-            for (Channel c : cur) {
-                if (c.name != null && c.name.equals(p.name)) { exists = true; break; }
-            }
-            if (!exists) cur.add(p);
+    /** 是否为首页固定的 10 个频道之一 */
+    public static boolean isFixedChannel(String name) {
+        if (name == null) return false;
+        for (String s : STANDARD_NAMES) {
+            if (s.equals(name)) return true;
         }
-        saveLive(cur);
+        return false;
+    }
+
+    /** 扩展频道列表（仅设置页可查看，永不出现在首页 10 台中） */
+    public List<Channel> loadExtraLive() {
+        String json = prefs.getString(KEY_EXTRA_LIVE, null);
+        if (TextUtils.isEmpty(json)) return new ArrayList<>();
+        try {
+            JSONArray arr = new JSONArray(json);
+            List<Channel> list = new ArrayList<>();
+            for (int i = 0; i < arr.length(); i++) {
+                list.add(parseChannel(arr.getJSONObject(i), i));
+            }
+            return list;
+        } catch (Exception e) {
+            return new ArrayList<>();
+        }
+    }
+
+    public void saveExtraLive(List<Channel> channels) {
+        JSONArray arr = new JSONArray();
+        if (channels != null) {
+            for (Channel c : channels) {
+                if (c == null || TextUtils.isEmpty(c.name) || isFixedChannel(c.name)) continue;
+                JSONObject o = new JSONObject();
+                try {
+                    o.put("name", c.name);
+                    o.put("url", c.url == null ? "" : c.url);
+                    JSONArray ba = new JSONArray();
+                    if (c.backups != null) {
+                        for (String u : c.backups) ba.put(u);
+                    }
+                    o.put("backups", ba);
+                } catch (Exception ignored) {}
+                arr.put(o);
+            }
+        }
+        prefs.edit().putString(KEY_EXTRA_LIVE, arr.toString()).apply();
+    }
+
+    /** 追加扩展频道（按名称去重，固定 10 台不进扩展列表），返回扩展频道总数 */
+    public int appendExtraLive(List<Channel> parsed) {
+        List<Channel> cur = loadExtraLive();
+        if (parsed != null) {
+            for (Channel p : parsed) {
+                if (p == null || TextUtils.isEmpty(p.name) || TextUtils.isEmpty(p.url)) continue;
+                if (isFixedChannel(p.name)) continue;
+                boolean exists = false;
+                for (Channel c : cur) {
+                    if (p.name.equals(c.name)) { exists = true; break; }
+                }
+                if (!exists) cur.add(p);
+            }
+        }
+        saveExtraLive(cur);
         return cur.size();
+    }
+
+    /** 兼容旧调用：新增频道只进扩展列表，不改变首页固定 10 台 */
+    public int appendLive(List<Channel> parsed) {
+        return appendExtraLive(parsed);
     }
 
     public void resetLive() {
         saveLive(defaultLive());
+        prefs.edit().remove(KEY_EXTRA_LIVE).apply();
+    }
+
+    /** v5.46 一次性迁移：把旧版第 11 台及以后的频道移入扩展列表，首页永久锁定 10 台 */
+    private void lockHomeTenV546() {
+        String json = prefs.getString(KEY_LIVE, null);
+        List<Channel> extra = loadExtraLive();
+        if (!TextUtils.isEmpty(json)) {
+            try {
+                JSONArray arr = new JSONArray(json);
+                for (int i = 10; i < arr.length(); i++) {
+                    Channel c = parseChannel(arr.getJSONObject(i), i);
+                    if (c == null || TextUtils.isEmpty(c.name) || isFixedChannel(c.name)) continue;
+                    boolean exists = false;
+                    for (Channel e : extra) {
+                        if (c.name.equals(e.name)) { exists = true; break; }
+                    }
+                    if (!exists) extra.add(c);
+                }
+            } catch (Exception ignored) {}
+        }
+        saveExtraLive(extra);
+        saveLive(loadLive());
     }
 
     private static Channel liveWithBackups(String name, String url, String... backups) {
