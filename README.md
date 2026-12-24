@@ -10,7 +10,7 @@
 
 ## 直接下载安装包
 
-**[下载 长辈电视 v5.47 安装包（ElderTV-v5.47.apk）](https://github.com/whdhaha/ElderTV-ZhangbeiTV/releases/download/v5.47/ElderTV-v5.46.apk)**（约 5.6 MB）
+**[下载 长辈电视 v5.47 安装包（ElderTV-v5.47.apk）](https://github.com/whdhaha/ElderTV-ZhangbeiTV/releases/download/v5.47/ElderTV-v5.47.apk)**（约 5.6 MB）
 
 | 项目 | 内容 |
 |------|------|
