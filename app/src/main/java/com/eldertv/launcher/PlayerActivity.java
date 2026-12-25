@@ -55,7 +55,7 @@ public class PlayerActivity extends Activity {
     private long lastBufferAt = 0;
     private int bufferCountInWindow = 0;
 
-    /** 首次起播 12 秒仍无画面才检查；若仍在积极加载，再宽限一次，避免把「首片慢」误判成「线路坏」 */
+    /** 首次起播 9 秒仍无画面才检查；若仍在积极加载，再宽限 7 秒，兼顾低配电视起播慢与坏源快速切换 */
     private int stallExtends = 0;
     private final Runnable stallWatchdog = new Runnable() {
         @Override public void run() {
@@ -64,14 +64,14 @@ public class PlayerActivity extends Activity {
             if (stallExtends < 1 && (state == Player.STATE_BUFFERING || player.isLoading())) {
                 stallExtends++;
                 showHint("网络较慢，正在加载…", false);
-                handler.postDelayed(this, 10000);
+                handler.postDelayed(this, 7000);
                 return;
             }
             autoRepairCurrent();
         }
     };
 
-    /** 单次缓冲超过 12 秒，主动换更稳的线路 */
+    /** 单次缓冲超过 9 秒，主动换更稳的线路 */
     private final Runnable longBufferWatchdog = new Runnable() {
         @Override public void run() {
             if (bufferingSince > 0 && prepared && !repairing) smoothSwitch();
@@ -103,10 +103,11 @@ public class PlayerActivity extends Activity {
         tvMessage = findViewById(R.id.tvMessage);
         controlBar = findViewById(R.id.controlBar);
 
-        // v5.24 弱网省流量：限制最高视频码率 1.5Mbps（约 190KB/s），
-        // 若直播源提供多档码率，只在中低码率档自适应，避免自动拉高到 4~8Mbps 导致卡顿
+        // 低配电视（1GB 内存 / 43 寸 1080p）：限制最高 1080p 与 1.5Mbps，
+        // 避免个别 4K/高码率源把软解 CPU 打满；若直播源提供多档码率，只在中低码率档自适应
         DefaultTrackSelector trackSelector = new DefaultTrackSelector(this);
         trackSelector.setParameters(trackSelector.buildUponParameters()
+                .setMaxVideoSize(1920, 1080)
                 .setMaxVideoBitrate(1_500_000)
                 .setForceHighestSupportedBitrate(false));
 
@@ -125,9 +126,9 @@ public class PlayerActivity extends Activity {
         player = new ExoPlayer.Builder(this, renderersFactory)
                 .setTrackSelector(trackSelector)
                 .setLoadControl(new DefaultLoadControl.Builder()
-                        // 起播门槛更低、缓冲目标更短，弱网更快出画面、更少堆积
-                        .setBufferDurationsMs(1500, 12000, 700, 1500)
-                        .setTargetBufferBytes(4 * 1024 * 1024)
+                        // 短缓冲 = 更快出画面 + 更少内存占用；配合自动换源兜底弱网稳定性
+                        .setBufferDurationsMs(1000, 9000, 500, 1000)
+                        .setTargetBufferBytes(2 * 1024 * 1024)
                         .setPrioritizeTimeOverSizeThresholds(true)
                         .build())
                 .build();
@@ -178,9 +179,9 @@ public class PlayerActivity extends Activity {
                     bufferCountInWindow++;
                     if (bufferingSince == 0) {
                         bufferingSince = now;
-                        handler.postDelayed(longBufferWatchdog, 12000);
+                        handler.postDelayed(longBufferWatchdog, 9000);
                     }
-                    if (bufferCountInWindow >= 4) smoothSwitch();
+                    if (bufferCountInWindow >= 3) smoothSwitch();
                 }
             }
         }
@@ -261,9 +262,11 @@ public class PlayerActivity extends Activity {
         repairing = false;
         bufferingSince = 0;
         bufferCountInWindow = 0;
-        player.stop();
-        player.clearMediaItems();
+        // 不再 stop() + clearMediaItems()：setMediaItem 由 ExoPlayer 内部复用解码器，
+        // 换台不用完整销毁重建 MediaCodec，低配电视换台明显更快、内存抖动更小
         if (channels.isEmpty()) {
+            player.stop();
+            player.clearMediaItems();
             showName("暂无频道", false);
             showHint(null, false);
             showMessage("请到设置里导入直播源");
@@ -277,6 +280,8 @@ public class PlayerActivity extends Activity {
                 autoRepairCurrent();
                 return;
             }
+            player.stop();
+            player.clearMediaItems();
             showName(label, false);
             showHint(null, false);
             showMessage("该频道还没有地址\n按 ← → 换台");
@@ -288,7 +293,7 @@ public class PlayerActivity extends Activity {
         player.setMediaItem(MediaItem.fromUri(c.url.trim()));
         player.prepare();
         player.play();
-        handler.postDelayed(stallWatchdog, 12000);
+        handler.postDelayed(stallWatchdog, 9000);
     }
 
     /** 播放中反复缓冲：优先切备用线路，否则走自动换源挑更稳的线路 */
@@ -423,6 +428,6 @@ public class PlayerActivity extends Activity {
         }
         releaseWifiLock();
         AutoRepair.setPlaybackActive(false);
-        AutoRepair.refreshCatalogAsync();
+        // 退出播放时不再立刻全量重扫 8 个公开源库，避免刚回首页就抢 CPU/网络导致卡顿
     }
 }
