@@ -6,6 +6,7 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Rect;
@@ -193,14 +194,23 @@ public class FestiveEffectView extends View {
         float scale = Math.max(vw / (float) src.getWidth(), vh / (float) src.getHeight());
         int dw = Math.max(vw, Math.round(src.getWidth() * scale));
         int dh = Math.max(vh, Math.round(src.getHeight() * scale));
-        Bitmap scaled = (dw == src.getWidth() && dh == src.getHeight())
-                ? src : Bitmap.createScaledBitmap(src, dw, dh, true);
         int ox = (dw - vw) / 2;
         int oy = (dh - vh) / 2;
-        Bitmap cropped = Bitmap.createBitmap(scaled, ox, oy, vw, vh);
-        if (cropped != scaled) scaled.recycle();
-        if (scaled != src) src.recycle();
-        displayBitmap = cropped;
+        // 尺寸正好一致时直接复用解码结果，不多占一份内存
+        if (dw == src.getWidth() && dh == src.getHeight() && ox == 0 && oy == 0) {
+            displayBitmap = src;
+            return;
+        }
+        // 单次绘制到与 View 等尺寸的位图：相比「先全图缩放再裁剪」少一次全图拷贝，
+        // 首屏解码内存峰值从 3 张全图降到 2 张，1080p 裁切映射仍与 centerCrop 一致
+        Bitmap out = Bitmap.createBitmap(vw, vh, Bitmap.Config.ARGB_8888);
+        Matrix matrix = new Matrix();
+        matrix.setScale(scale, scale);
+        matrix.postTranslate(-ox, -oy);
+        Paint decodePaint = new Paint(Paint.FILTER_BITMAP_FLAG);
+        new Canvas(out).drawBitmap(src, matrix, decodePaint);
+        src.recycle();
+        displayBitmap = out;
     }
 
     private float toBitmapX(float screenX) {

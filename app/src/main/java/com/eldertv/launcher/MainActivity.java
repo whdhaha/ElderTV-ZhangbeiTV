@@ -119,18 +119,21 @@ public class MainActivity extends Activity {
         gridView.setOnItemClickListener((parent, view, position, id) -> openChannel(position));
         topBar.post(this::fitTopBar);
 
-        btnSettings.setOnClickListener(v ->
-                startActivity(new Intent(this, SettingsActivity.class)));
+        btnSettings.setOnClickListener(v -> {
+            startActivity(new Intent(this, SettingsActivity.class));
+            overridePendingTransition(0, 0);
+        });
 
         updateClock();
-        weather.showAndRefresh(tvWeather, true);
+        // 先显示缓存天气，按需刷新（10 分钟节流），不再在开机首屏强制联网抢带宽
+        weather.showAndRefresh(tvWeather, false);
         handler.postDelayed(clockTick, 30000);
         handler.postDelayed(weatherTick, 30 * 60 * 1000L);
         handler.postDelayed(updateTick, 30 * 60 * 1000L);
-        // 开机/回到首页后延迟检查远程更新，避开开机首屏与巡检抢资源，全程后台静默
+        // 开机/回到首页后延迟检查远程更新，错开首屏动效、天气与巡检，全程后台静默
         handler.postDelayed(() -> {
             if (foreground && !AutoRepair.isPlaybackActive()) AutoUpdater.check(this, false);
-        }, 15000);
+        }, 45000);
         // 按用户在设置里选择的「打开软件后直接进入」跳转，默认仍停留在首页
         handler.postDelayed(this::applyStartupMode, 150);
     }
@@ -259,7 +262,6 @@ public class MainActivity extends Activity {
         List<Channel> next = ElderApp.store.loadLive();
         boolean changed = !sameChannels(channels, next);
         channels = next;
-        tvStatus.setText("");
         // 从播放页返回且直播源没变时，不重刷整个 GridView，回首页更快更跟手
         if (!changed) return;
         adapter.notifyDataSetChanged();
@@ -320,6 +322,7 @@ public class MainActivity extends Activity {
         Intent i = new Intent(this, PlayerActivity.class);
         i.putExtra("index", position);
         startActivity(i);
+        overridePendingTransition(0, 0);
     }
 
     @Override
@@ -356,6 +359,7 @@ public class MainActivity extends Activity {
             }
             if (key == KeyEvent.KEYCODE_SETTINGS || key == KeyEvent.KEYCODE_MENU) {
                 startActivity(new Intent(this, SettingsActivity.class));
+                overridePendingTransition(0, 0);
                 return true;
             }
             // 遥控器确定键：只要焦点不在「设置」按钮上，就打开当前选中的频道

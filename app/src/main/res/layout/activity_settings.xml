@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  v5.59 设置页卡片化：
+  模块采用「单列全宽卡片」，遥控器按上下键即可顺序走完所有模块，不做左右两列二维导航；
+  同一模块内的两个平行操作按钮改为「左右并排」，左右键切换，纵向高度省近一半。
+-->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -14,469 +19,566 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="24dp">
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="设置"
-            android:textSize="36sp"
-            android:textColor="#FFFFFF"
-            android:textStyle="bold"
-            android:gravity="center"
-            android:layout_marginBottom="20dp" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="① 搜索并添加频道（推荐）"
-            android:textSize="24sp"
-            android:textColor="#FDE047"
-            android:textStyle="bold"
-            android:layout_marginBottom="8dp" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="输入频道名（如 辽宁、湖南、CCTV），自动搜索最新直播源并检测是否可用，逐条添加；固定 10 台不变，新频道从第 11 台起显示。"
-            android:textSize="17sp"
-            android:textColor="#A0C4FF"
-            android:layout_marginBottom="10dp" />
-
-        <EditText
-            android:id="@+id/etSearch"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="输入频道名称关键词，如 辽宁"
-            android:textSize="20sp"
-            android:textColor="#FFFFFF"
-            android:background="#1B3A5C"
-            android:padding="12dp" />
-
-        <Button
-            android:id="@+id/btnSearch"
-            android:layout_width="match_parent"
-            android:layout_height="64dp"
-            android:layout_marginTop="8dp"
-            android:text="搜索并检测"
-            android:textSize="22sp"
-            android:textColor="#FFFFFF"
-            android:background="@drawable/btn_small_selector" />
-
-        <TextView
-            android:id="@+id/tvSearchStatus"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text=""
-            android:textSize="18sp"
-            android:textColor="#A0C4FF"
-            android:layout_marginTop="8dp" />
-
-        <LinearLayout
-            android:id="@+id/searchResultList"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:layout_marginTop="8dp" />
-
-        <!-- v5.46：隐藏批量添加，避免一次塞满无关频道；只保留每条结果右侧的单个按钮 -->
-        <Button
-            android:id="@+id/btnAddAllFound"
-            android:layout_width="match_parent"
-            android:layout_height="64dp"
-            android:layout_marginTop="8dp"
-            android:text="一键添加全部可用频道"
-            android:textSize="22sp"
-            android:textColor="#FFFFFF"
-            android:visibility="gone"
-            android:background="@drawable/btn_small_selector" />
-
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="2dp"
-            android:background="#1B3A5C"
-            android:layout_marginVertical="20dp" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="② 从 M3U 导入直播源"
-            android:textSize="24sp"
-            android:textColor="#FDE047"
-            android:textStyle="bold"
-            android:layout_marginBottom="8dp" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="把 M3U 播放列表的网址粘贴到下面，点“从网址导入”。也可直接粘贴 M3U 文本内容。"
-            android:textSize="17sp"
-            android:textColor="#A0C4FF"
-            android:layout_marginBottom="10dp" />
-
-        <EditText
-            android:id="@+id/etM3uUrl"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="M3U 播放列表网址，如 https://.../tv.m3u8"
-            android:textSize="17sp"
-            android:textColor="#FFFFFF"
-            android:background="#1B3A5C"
-            android:padding="12dp" />
-
-        <Button
-            android:id="@+id/btnImportUrl"
-            android:layout_width="match_parent"
-            android:layout_height="64dp"
-            android:layout_marginTop="8dp"
-            android:text="从网址导入直播源"
-            android:textSize="22sp"
-            android:textColor="#FFFFFF"
-            android:background="@drawable/btn_small_selector" />
-
-        <EditText
-            android:id="@+id/etM3uText"
-            android:layout_width="match_parent"
-            android:layout_height="120dp"
-            android:layout_marginTop="12dp"
-            android:hint="或直接粘贴 M3U 文本内容（#EXTM3U 开头）"
-            android:textSize="16sp"
-            android:textColor="#FFFFFF"
-            android:background="#1B3A5C"
-            android:padding="12dp"
-            android:gravity="top" />
-
-        <Button
-            android:id="@+id/btnImportText"
-            android:layout_width="match_parent"
-            android:layout_height="64dp"
-            android:layout_marginTop="8dp"
-            android:text="从文本导入直播源"
-            android:textSize="22sp"
-            android:textColor="#FFFFFF"
-            android:background="@drawable/btn_small_selector" />
-
-        <TextView
-            android:id="@+id/tvImportStatus"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text=""
-            android:textSize="17sp"
-            android:textColor="#A0C4FF"
-            android:layout_marginTop="8dp" />
-
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="2dp"
-            android:background="#1B3A5C"
-            android:layout_marginVertical="20dp" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="③ 自动检测并修复失效直播源"
-            android:textSize="24sp"
-            android:textColor="#FDE047"
-            android:textStyle="bold"
-            android:layout_marginBottom="8dp" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="开启后：播放失败或每隔 30 分钟会自动检测，失效频道自动换成可用的新直播源并重播，无需手动操作。"
-            android:textSize="17sp"
-            android:textColor="#A0C4FF"
-            android:layout_marginBottom="8dp" />
-
-        <CheckBox
-            android:id="@+id/cbAutoRepair"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="自动检测并更换失效直播源（推荐开启）"
-            android:textSize="21sp"
-            android:textColor="#FFFFFF"
-            android:layout_marginBottom="8dp" />
-
-        <Button
-            android:id="@+id/btnAutoFix"
-            android:layout_width="match_parent"
-            android:layout_height="64dp"
-            android:text="立即检测并自动修复全部频道"
-            android:textSize="21sp"
-            android:textColor="#FFFFFF"
-            android:background="@drawable/btn_small_selector" />
-
-        <TextView
-            android:id="@+id/tvAutoFixStatus"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text=""
-            android:textSize="17sp"
-            android:textColor="#86EFAC"
-            android:layout_marginTop="8dp" />
-
-        <Button
-            android:id="@+id/btnCheck"
-            android:layout_width="match_parent"
-            android:layout_height="64dp"
-            android:layout_marginTop="8dp"
-            android:text="仅检测全部直播源（不更换）"
-            android:textSize="21sp"
-            android:textColor="#FFFFFF"
-            android:background="@drawable/btn_small_selector" />
-
-        <TextView
-            android:id="@+id/tvCheckResult"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text=""
-            android:textSize="17sp"
-            android:textColor="#CCCCCC"
-            android:layout_marginTop="8dp" />
-
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="2dp"
-            android:background="#1B3A5C"
-            android:layout_marginVertical="20dp" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:layout_marginBottom="8dp">
+            android:padding="20dp">
 
             <TextView
-                android:layout_width="0dp"
-                android:layout_weight="1"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="④ 手动编辑直播频道"
-                android:textSize="24sp"
-                android:textColor="#FDE047"
-                android:textStyle="bold" />
-
-            <Button
-                android:id="@+id/btnToggleChannels"
-                android:layout_width="132dp"
-                android:layout_height="52dp"
-                android:text="展开 ▾"
-                android:textSize="20sp"
+                android:text="设置"
+                android:textSize="36sp"
                 android:textColor="#FFFFFF"
-                android:background="@drawable/btn_small_selector" />
-        </LinearLayout>
+                android:textStyle="bold"
+                android:gravity="center"
+                android:layout_marginBottom="16dp" />
 
-        <LinearLayout
-            android:id="@+id/channelEditPanel"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:visibility="gone">
-
+            <!-- ① 搜索并添加频道 -->
             <LinearLayout
-                android:id="@+id/channelList"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical" />
+                android:orientation="vertical"
+                android:background="@drawable/settings_card"
+                android:padding="16dp"
+                android:layout_marginBottom="16dp">
 
-            <Button
-                android:id="@+id/btnAddChannel"
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="① 搜索并添加频道（推荐）"
+                    android:textSize="24sp"
+                    android:textColor="#FDE047"
+                    android:textStyle="bold"
+                    android:layout_marginBottom="6dp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="输入频道名（如 辽宁、湖南、CCTV），自动搜索最新直播源并检测是否可用，逐条添加；固定 10 台不变，新频道从第 11 台起显示。"
+                    android:textSize="17sp"
+                    android:textColor="#A0C4FF"
+                    android:layout_marginBottom="10dp" />
+
+                <EditText
+                    android:id="@+id/etSearch"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="输入频道名称关键词，如 辽宁"
+                    android:textSize="20sp"
+                    android:textColor="#FFFFFF"
+                    android:background="#1B3A5C"
+                    android:padding="12dp" />
+
+                <Button
+                    android:id="@+id/btnSearch"
+                    android:layout_width="match_parent"
+                    android:layout_height="62dp"
+                    android:layout_marginTop="10dp"
+                    android:text="搜索并检测"
+                    android:textSize="22sp"
+                    android:textColor="#FFFFFF"
+                    android:background="@drawable/btn_small_selector" />
+
+                <TextView
+                    android:id="@+id/tvSearchStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text=""
+                    android:textSize="17sp"
+                    android:textColor="#A0C4FF"
+                    android:layout_marginTop="8dp" />
+
+                <LinearLayout
+                    android:id="@+id/searchResultList"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:layout_marginTop="8dp" />
+
+                <!-- v5.46：隐藏批量添加，避免一次塞满无关频道；只保留每条结果右侧的单个按钮 -->
+                <Button
+                    android:id="@+id/btnAddAllFound"
+                    android:layout_width="match_parent"
+                    android:layout_height="62dp"
+                    android:layout_marginTop="8dp"
+                    android:text="一键添加全部可用频道"
+                    android:textSize="21sp"
+                    android:textColor="#FFFFFF"
+                    android:visibility="gone"
+                    android:background="@drawable/btn_small_selector" />
+            </LinearLayout>
+
+            <!-- ② 从 M3U 导入直播源：网址 / 文本左右并列，按钮各自对应输入框 -->
+            <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="60dp"
-                android:layout_marginTop="8dp"
-                android:text="+ 添加一个频道"
-                android:textSize="21sp"
-                android:textColor="#FFFFFF"
-                android:background="@drawable/btn_small_selector" />
-        </LinearLayout>
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:background="@drawable/settings_card"
+                android:padding="16dp"
+                android:layout_marginBottom="16dp">
 
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="2dp"
-            android:background="#1B3A5C"
-            android:layout_marginVertical="20dp" />
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="② 从 M3U 导入直播源"
+                    android:textSize="24sp"
+                    android:textColor="#FDE047"
+                    android:textStyle="bold"
+                    android:layout_marginBottom="6dp" />
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="⑤ 远程自动更新（无需操作）"
-            android:textSize="24sp"
-            android:textColor="#FDE047"
-            android:textStyle="bold"
-            android:layout_marginBottom="8dp" />
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="把 M3U 播放列表的网址或文本内容粘贴到下面，点对应按钮导入。"
+                    android:textSize="17sp"
+                    android:textColor="#A0C4FF"
+                    android:layout_marginBottom="10dp" />
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="系统会自动检查并安装新版本，长辈不用操作。首次使用请开启一次「无人值守安装」权限（仅安装时自动点确定，不读取屏幕内容）。"
-            android:textSize="17sp"
-            android:textColor="#A0C4FF"
-            android:layout_marginBottom="8dp" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="240dp"
+                    android:orientation="horizontal"
+                    android:baselineAligned="false">
 
-        <Button
-            android:id="@+id/btnAutoInstall"
-            android:layout_width="match_parent"
-            android:layout_height="64dp"
-            android:text="开启无人值守安装（仅首次）"
-            android:textSize="21sp"
-            android:textColor="#FFFFFF"
-            android:background="@drawable/btn_small_selector" />
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_height="match_parent"
+                        android:orientation="vertical"
+                        android:background="@drawable/settings_subcard"
+                        android:padding="12dp">
 
-        <Button
-            android:id="@+id/btnCheckUpdate"
-            android:layout_width="match_parent"
-            android:layout_height="64dp"
-            android:layout_marginTop="8dp"
-            android:text="立即检查更新"
-            android:textSize="21sp"
-            android:textColor="#FFFFFF"
-            android:background="@drawable/btn_small_selector" />
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="方式一：网址"
+                            android:textSize="19sp"
+                            android:textColor="#FFFFFF"
+                            android:textStyle="bold"
+                            android:layout_marginBottom="8dp" />
 
-        <TextView
-            android:id="@+id/tvUpdateStatus"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text=""
-            android:textSize="17sp"
-            android:textColor="#86EFAC"
-            android:layout_marginTop="8dp"
-            android:layout_marginBottom="16dp" />
+                        <EditText
+                            android:id="@+id/etM3uUrl"
+                            android:layout_width="match_parent"
+                            android:layout_height="104dp"
+                            android:hint="粘贴 M3U 网址"
+                            android:textSize="17sp"
+                            android:textColor="#FFFFFF"
+                            android:background="#1B3A5C"
+                            android:padding="10dp"
+                            android:gravity="top" />
 
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="2dp"
-            android:background="#1B3A5C"
-            android:layout_marginVertical="20dp" />
+                        <Button
+                            android:id="@+id/btnImportUrl"
+                            android:layout_width="match_parent"
+                            android:layout_height="60dp"
+                            android:layout_marginTop="10dp"
+                            android:text="从网址导入"
+                            android:textSize="20sp"
+                            android:textColor="#FFFFFF"
+                            android:background="@drawable/btn_small_selector" />
+                    </LinearLayout>
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="⑥ 首页城市与天气"
-            android:textSize="24sp"
-            android:textColor="#FDE047"
-            android:textStyle="bold"
-            android:layout_marginBottom="8dp" />
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_height="match_parent"
+                        android:orientation="vertical"
+                        android:background="@drawable/settings_subcard"
+                        android:padding="12dp"
+                        android:layout_marginStart="12dp">
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="首页日期下方自动显示城市与实时天气，无需长辈操作。如需更换城市，可在此修改后保存。"
-            android:textSize="17sp"
-            android:textColor="#A0C4FF"
-            android:layout_marginBottom="8dp" />
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="方式二：文本"
+                            android:textSize="19sp"
+                            android:textColor="#FFFFFF"
+                            android:textStyle="bold"
+                            android:layout_marginBottom="8dp" />
 
-        <EditText
-            android:id="@+id/etCity"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="城市名称，如 沈阳、北京、上海"
-            android:textSize="20sp"
-            android:textColor="#FFFFFF"
-            android:background="#1B3A5C"
-            android:padding="12dp" />
+                        <EditText
+                            android:id="@+id/etM3uText"
+                            android:layout_width="match_parent"
+                            android:layout_height="104dp"
+                            android:hint="粘贴 M3U 文本（#EXTM3U 开头）"
+                            android:textSize="16sp"
+                            android:textColor="#FFFFFF"
+                            android:background="#1B3A5C"
+                            android:padding="10dp"
+                            android:gravity="top" />
 
-        <Button
-            android:id="@+id/btnSaveCity"
-            android:layout_width="match_parent"
-            android:layout_height="60dp"
-            android:layout_marginTop="8dp"
-            android:text="保存城市"
-            android:textSize="21sp"
-            android:textColor="#FFFFFF"
-            android:background="@drawable/btn_small_selector" />
+                        <Button
+                            android:id="@+id/btnImportText"
+                            android:layout_width="match_parent"
+                            android:layout_height="60dp"
+                            android:layout_marginTop="10dp"
+                            android:text="从文本导入"
+                            android:textSize="20sp"
+                            android:textColor="#FFFFFF"
+                            android:background="@drawable/btn_small_selector" />
+                    </LinearLayout>
+                </LinearLayout>
 
-        <TextView
-            android:id="@+id/tvCityStatus"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text=""
-            android:textSize="17sp"
-            android:textColor="#86EFAC"
-            android:layout_marginTop="8dp"
-            android:layout_marginBottom="16dp" />
+                <TextView
+                    android:id="@+id/tvImportStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text=""
+                    android:textSize="17sp"
+                    android:textColor="#A0C4FF"
+                    android:layout_marginTop="10dp" />
+            </LinearLayout>
 
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="2dp"
-            android:background="#1B3A5C"
-            android:layout_marginVertical="20dp" />
+            <!-- ③ 自动检测并修复失效直播源 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:background="@drawable/settings_card"
+                android:padding="16dp"
+                android:layout_marginBottom="16dp">
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="⑦ 开机自启与打开方式"
-            android:textSize="24sp"
-            android:textColor="#FDE047"
-            android:textStyle="bold"
-            android:layout_marginBottom="8dp" />
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="③ 自动检测并修复失效直播源"
+                    android:textSize="24sp"
+                    android:textColor="#FDE047"
+                    android:textStyle="bold"
+                    android:layout_marginBottom="6dp" />
 
-        <CheckBox
-            android:id="@+id/cbBoot"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="开机自动打开本系统"
-            android:textSize="21sp"
-            android:textColor="#FFFFFF"
-            android:layout_marginBottom="4dp" />
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="开启后：播放失败或定时会自动检测，失效频道自动换成可用的新直播源并重播，无需手动操作。"
+                    android:textSize="17sp"
+                    android:textColor="#A0C4FF"
+                    android:layout_marginBottom="8dp" />
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="打开软件后直接进入（点一下即生效）"
-            android:textSize="17sp"
-            android:textColor="#A0C4FF"
-            android:layout_marginBottom="8dp" />
+                <CheckBox
+                    android:id="@+id/cbAutoRepair"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="自动检测并更换失效直播源（推荐开启）"
+                    android:textSize="21sp"
+                    android:textColor="#FFFFFF"
+                    android:layout_marginBottom="8dp" />
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:layout_marginBottom="16dp">
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
 
-            <Button
-                android:id="@+id/btnStartHome"
-                android:layout_width="0dp"
-                android:layout_weight="1"
-                android:layout_height="56dp"
-                android:text="首页选台"
-                android:textSize="19sp"
-                android:textColor="#FFFFFF"
-                android:background="@drawable/btn_start_off" />
+                    <Button
+                        android:id="@+id/btnAutoFix"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_height="62dp"
+                        android:text="立即检测并自动修复"
+                        android:textSize="20sp"
+                        android:textColor="#FFFFFF"
+                        android:background="@drawable/btn_small_selector" />
 
-            <Button
-                android:id="@+id/btnStartCctv1"
-                android:layout_width="0dp"
-                android:layout_weight="1"
-                android:layout_height="56dp"
-                android:layout_marginStart="8dp"
-                android:text="中央一套"
-                android:textSize="19sp"
-                android:textColor="#FFFFFF"
-                android:background="@drawable/btn_start_off" />
+                    <Button
+                        android:id="@+id/btnCheck"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_height="62dp"
+                        android:layout_marginStart="12dp"
+                        android:text="仅检测（不更换）"
+                        android:textSize="20sp"
+                        android:textColor="#FFFFFF"
+                        android:background="@drawable/btn_small_selector" />
+                </LinearLayout>
 
-            <Button
-                android:id="@+id/btnStartLast"
-                android:layout_width="0dp"
-                android:layout_weight="1"
-                android:layout_height="56dp"
-                android:layout_marginStart="8dp"
-                android:text="上次频道"
-                android:textSize="19sp"
-                android:textColor="#FFFFFF"
-                android:background="@drawable/btn_start_off" />
-        </LinearLayout>
+                <TextView
+                    android:id="@+id/tvAutoFixStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text=""
+                    android:textSize="17sp"
+                    android:textColor="#86EFAC"
+                    android:layout_marginTop="8dp" />
 
-        <!-- 仅当 24 小时内发生未捕获异常时显示，用于远程定位闪退原因 -->
-        <TextView
-            android:id="@+id/tvCrash"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:visibility="gone"
-            android:background="#4A1010"
-            android:padding="12dp"
-            android:textColor="#FFCDD2"
-            android:textSize="15sp"
-            android:layout_marginBottom="16dp" />
+                <TextView
+                    android:id="@+id/tvCheckResult"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text=""
+                    android:textSize="17sp"
+                    android:textColor="#CCCCCC"
+                    android:layout_marginTop="8dp" />
+            </LinearLayout>
+
+            <!-- ④ 手动编辑直播频道 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:background="@drawable/settings_card"
+                android:padding="16dp"
+                android:layout_marginBottom="16dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_height="wrap_content"
+                        android:text="④ 手动编辑直播频道"
+                        android:textSize="24sp"
+                        android:textColor="#FDE047"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/btnToggleChannels"
+                        android:layout_width="132dp"
+                        android:layout_height="52dp"
+                        android:text="展开 ▾"
+                        android:textSize="20sp"
+                        android:textColor="#FFFFFF"
+                        android:background="@drawable/btn_small_selector" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/channelEditPanel"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone"
+                    android:layout_marginTop="10dp">
+
+                    <LinearLayout
+                        android:id="@+id/channelList"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
+
+                    <Button
+                        android:id="@+id/btnAddChannel"
+                        android:layout_width="match_parent"
+                        android:layout_height="60dp"
+                        android:layout_marginTop="8dp"
+                        android:text="+ 添加一个频道"
+                        android:textSize="21sp"
+                        android:textColor="#FFFFFF"
+                        android:background="@drawable/btn_small_selector" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- ⑤ 远程自动更新 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:background="@drawable/settings_card"
+                android:padding="16dp"
+                android:layout_marginBottom="16dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="⑤ 远程自动更新（无需操作）"
+                    android:textSize="24sp"
+                    android:textColor="#FDE047"
+                    android:textStyle="bold"
+                    android:layout_marginBottom="6dp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="系统会自动检查并安装新版本，长辈不用操作。首次使用请开启一次「无人值守安装」权限（仅安装时自动点确定，不读取屏幕内容）。"
+                    android:textSize="17sp"
+                    android:textColor="#A0C4FF"
+                    android:layout_marginBottom="10dp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/btnAutoInstall"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_height="62dp"
+                        android:text="开启无人值守安装"
+                        android:textSize="20sp"
+                        android:textColor="#FFFFFF"
+                        android:background="@drawable/btn_small_selector" />
+
+                    <Button
+                        android:id="@+id/btnCheckUpdate"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_height="62dp"
+                        android:layout_marginStart="12dp"
+                        android:text="立即检查更新"
+                        android:textSize="20sp"
+                        android:textColor="#FFFFFF"
+                        android:background="@drawable/btn_small_selector" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tvUpdateStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text=""
+                    android:textSize="17sp"
+                    android:textColor="#86EFAC"
+                    android:layout_marginTop="8dp" />
+            </LinearLayout>
+
+            <!-- ⑥ 首页城市与天气 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:background="@drawable/settings_card"
+                android:padding="16dp"
+                android:layout_marginBottom="16dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="⑥ 首页城市与天气"
+                    android:textSize="24sp"
+                    android:textColor="#FDE047"
+                    android:textStyle="bold"
+                    android:layout_marginBottom="6dp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="首页日期下方自动显示城市与实时天气，无需长辈操作。如需更换城市，可在此修改后保存。"
+                    android:textSize="17sp"
+                    android:textColor="#A0C4FF"
+                    android:layout_marginBottom="10dp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+
+                    <EditText
+                        android:id="@+id/etCity"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_height="wrap_content"
+                        android:hint="城市名称，如 沈阳、北京、上海"
+                        android:textSize="20sp"
+                        android:textColor="#FFFFFF"
+                        android:background="#1B3A5C"
+                        android:padding="12dp" />
+
+                    <Button
+                        android:id="@+id/btnSaveCity"
+                        android:layout_width="180dp"
+                        android:layout_height="60dp"
+                        android:layout_marginStart="12dp"
+                        android:text="保存城市"
+                        android:textSize="20sp"
+                        android:textColor="#FFFFFF"
+                        android:background="@drawable/btn_small_selector" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tvCityStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text=""
+                    android:textSize="17sp"
+                    android:textColor="#86EFAC"
+                    android:layout_marginTop="8dp" />
+            </LinearLayout>
+
+            <!-- ⑦ 开机自启与打开方式 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:background="@drawable/settings_card"
+                android:padding="16dp"
+                android:layout_marginBottom="16dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="⑦ 开机自启与打开方式"
+                    android:textSize="24sp"
+                    android:textColor="#FDE047"
+                    android:textStyle="bold"
+                    android:layout_marginBottom="6dp" />
+
+                <CheckBox
+                    android:id="@+id/cbBoot"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="开机自动打开本系统"
+                    android:textSize="21sp"
+                    android:textColor="#FFFFFF" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="打开软件后直接进入（点一下即生效）"
+                    android:textSize="17sp"
+                    android:textColor="#A0C4FF"
+                    android:layout_marginBottom="10dp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/btnStartHome"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_height="58dp"
+                        android:text="首页选台"
+                        android:textSize="19sp"
+                        android:textColor="#FFFFFF"
+                        android:background="@drawable/btn_start_off" />
+
+                    <Button
+                        android:id="@+id/btnStartCctv1"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_height="58dp"
+                        android:layout_marginStart="10dp"
+                        android:text="中央一套"
+                        android:textSize="19sp"
+                        android:textColor="#FFFFFF"
+                        android:background="@drawable/btn_start_off" />
+
+                    <Button
+                        android:id="@+id/btnStartLast"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_height="58dp"
+                        android:layout_marginStart="10dp"
+                        android:text="上次频道"
+                        android:textSize="19sp"
+                        android:textColor="#FFFFFF"
+                        android:background="@drawable/btn_start_off" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- 仅当 24 小时内发生未捕获异常时显示，用于远程定位闪退原因 -->
+            <TextView
+                android:id="@+id/tvCrash"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:visibility="gone"
+                android:background="#4A1010"
+                android:padding="12dp"
+                android:textColor="#FFCDD2"
+                android:textSize="15sp" />
 
         </LinearLayout>
     </ScrollView>

@@ -271,6 +271,7 @@ public class AutoRepair {
             memoryCatalogAt = now;
             return merge(builtin, parsed);
         }
+        if (!NetworkHelper.isOnline(ElderApp.instance)) return merge(builtin, parsed);
         String text = downloadText(CATALOG_URLS[0], 7000);
         if (TextUtils.isEmpty(text)) text = downloadText(CATALOG_URLS[1], 7000);
         if (!TextUtils.isEmpty(text)) {
@@ -293,6 +294,7 @@ public class AutoRepair {
     /** 顺序抓取全部公开源库并合并内置源；force=true 时即使播放中也允许（自动修复失败后的强制重扫） */
     private void refreshCatalogNow(boolean force) {
         if (refreshing || (playbackActive && !force)) return;
+        if (!NetworkHelper.isOnline(ElderApp.instance)) return;
         refreshing = true;
         POOL.execute(() -> {
             try {
@@ -305,6 +307,11 @@ public class AutoRepair {
 
     /** 并发重扫全部源库，返回最新目录（调用方需已在 POOL 线程） */
     private List<Channel> rescanCatalogs() {
+        if (!NetworkHelper.isOnline(ElderApp.instance)) {
+            String cached = ElderApp.store.getCatalogCache();
+            List<Channel> parsed = TextUtils.isEmpty(cached) ? new ArrayList<>() : M3UParser.parse(cached);
+            return merge(loadBuiltinCatalog(), parsed);
+        }
         Map<String, Channel> merged = new LinkedHashMap<>();
         StringBuilder cacheText = new StringBuilder();
         final int n = CATALOG_URLS.length;
@@ -530,7 +537,7 @@ public class AutoRepair {
     }
 
     private List<String> probeUrls(List<String> urls, int maxOk, final boolean retry) {
-        if (urls.isEmpty()) return new ArrayList<>();
+        if (urls.isEmpty() || !NetworkHelper.isOnline(ElderApp.instance)) return new ArrayList<>();
         Map<String, List<String>> byHost = new LinkedHashMap<>();
         for (String u : urls) {
             String h = hostOf(u);
@@ -538,7 +545,9 @@ public class AutoRepair {
             if (list == null) { list = new ArrayList<>(); byHost.put(h, list); }
             list.add(u);
         }
-        final Map<String, Boolean> result = new java.util.concurrent.ConcurrentHashMap<>();
+        /** 可用线路的实测响应耗时（毫秒）：自动换源时优先挑最快的一条 */
+        final Map<String, Long> latency = new java.util.concurrent.ConcurrentHashMap<>();
+        final java.util.concurrent.atomic.AtomicBoolean enough = new java.util.concurrent.atomic.AtomicBoolean(false);
         java.util.concurrent.ExecutorCompletionService<Boolean> ecs =
                 new java.util.concurrent.ExecutorCompletionService<>(PROBE_POOL);
         int groups = byHost.size();
@@ -546,9 +555,11 @@ public class AutoRepair {
             final List<String> group = e.getValue();
             ecs.submit(() -> {
                 for (String u : group) {
+                    if (enough.get() || !NetworkHelper.isOnline(ElderApp.instance)) break;
+                    long t0 = System.currentTimeMillis();
                     boolean ok = checkSync(u, retry ? (isLowEndDevice() ? 3000 : 3800)
                             : (isLowEndDevice() ? 2500 : 3200));
-                    result.put(u, ok);
+                    if (ok) latency.put(u, System.currentTimeMillis() - t0);
                     if (ok) break; // 同服务器后续线路不必再测，尽快释放探测线程
                 }
                 return true;
@@ -561,26 +572,32 @@ public class AutoRepair {
                 Thread.currentThread().interrupt();
                 break;
             }
-            List<String> now = collectOk(urls, result, maxOk);
-            if (now.size() >= maxOk) return now;
-        }
-        return collectOk(urls, result, maxOk);
-    }
-
-    private static List<String> collectOk(List<String> urls, Map<String, Boolean> result, int maxOk) {
-        List<String> ok = new ArrayList<>();
-        for (String u : urls) {
-            if (Boolean.TRUE.equals(result.get(u))) {
-                ok.add(u);
-                if (ok.size() >= maxOk) break;
+            List<String> now = collectOk(urls, latency, maxOk);
+            if (now.size() >= maxOk) {
+                enough.set(true); // 已凑够所需线路，其余组的后续探测尽早退出，省流量省 CPU
+                return now;
             }
         }
-        return ok;
+        return collectOk(urls, latency, maxOk);
+    }
+
+    /** 按实测响应耗时升序返回可用线路，保证自动换源首选最快的一条 */
+    private static List<String> collectOk(List<String> urls, Map<String, Long> latency, int maxOk) {
+        List<String> ok = new ArrayList<>();
+        for (String u : urls) {
+            if (latency.containsKey(u)) ok.add(u);
+        }
+        Collections.sort(ok, (a, b) -> Long.compare(latency.get(a), latency.get(b)));
+        return ok.size() > maxOk ? new ArrayList<>(ok.subList(0, maxOk)) : ok;
     }
 
     // ---------- 对外修复接口 ----------
 
     public void repairChannel(final Channel target, final Callback cb) {
+        if (!NetworkHelper.isOnline(ElderApp.instance)) {
+            main.post(() -> cb.onDone(false, "无网络"));
+            return;
+        }
         POOL.execute(() -> {
             RepairResult r = target == null || TextUtils.isEmpty(target.name)
                     ? new RepairResult()
@@ -669,7 +686,7 @@ public class AutoRepair {
 
     /** 从 startIndex 开始环绕巡检；低配电视跳过「顺手补备用」以省 CPU/流量 */
     public void patrol(final int maxCheck, final int startIndex, final PatrolCallback cb) {
-        if (playbackActive) {
+        if (playbackActive || !NetworkHelper.isOnline(ElderApp.instance)) {
             main.post(() -> cb.onDone(0, 0, 0));
             return;
         }
@@ -716,6 +733,7 @@ public class AutoRepair {
 
     /** 修正旧版本误换到其它频道/广告台的默认频道 */
     public void cleanupMismatched() {
+        if (!NetworkHelper.isOnline(ElderApp.instance)) return;
         POOL.execute(() -> {
             List<Channel> catalog = getCatalogFast();
             Map<String, String> urlToName = new HashMap<>();

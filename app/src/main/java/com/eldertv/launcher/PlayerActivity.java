@@ -16,11 +16,14 @@ import androidx.media3.common.MediaItem;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
 import androidx.media3.common.audio.AudioProcessor;
+import androidx.media3.datasource.DefaultDataSource;
+import androidx.media3.datasource.DefaultHttpDataSource;
 import androidx.media3.exoplayer.DefaultLoadControl;
 import androidx.media3.exoplayer.DefaultRenderersFactory;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.audio.AudioSink;
 import androidx.media3.exoplayer.audio.DefaultAudioSink;
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector;
 import androidx.media3.ui.PlayerView;
 
@@ -51,6 +54,8 @@ public class PlayerActivity extends Activity {
     private boolean repairing = false;
     private boolean everRepaired = false;
     private final Runnable retryRepair = this::autoRepairCurrent;
+    /** 无可用源时的退避重试间隔：5→10→20→30 秒，避免源全失效时持续空转 */
+    private int repairRetryDelay = 5000;
     private long bufferingSince = 0;
     private long lastBufferAt = 0;
     private int bufferCountInWindow = 0;
@@ -123,12 +128,25 @@ public class PlayerActivity extends Activity {
                         .build();
             }
         };
+        // 网络层提速：Media3 默认连接/读取超时各 8 秒，慢源会长时间占着不起播也不换线；
+        // 收紧到连接 3s / 读取 6s（两次数据到达间隔），坏源更快触发自动换源；
+        // 统一 UA 与源探测一致、允许 http→https 跳转，避免部分源站对默认 UA 限速或 302 失败
+        DefaultHttpDataSource.Factory httpFactory = new DefaultHttpDataSource.Factory()
+                .setConnectTimeoutMs(3000)
+                .setReadTimeoutMs(6000)
+                .setAllowCrossProtocolRedirects(true)
+                .setUserAgent("okhttp/4.9");
+        DefaultDataSource.Factory dataSourceFactory =
+                new DefaultDataSource.Factory(this, httpFactory);
+
         player = new ExoPlayer.Builder(this, renderersFactory)
+                .setMediaSourceFactory(new DefaultMediaSourceFactory(dataSourceFactory))
                 .setTrackSelector(trackSelector)
                 .setLoadControl(new DefaultLoadControl.Builder()
-                        // 短缓冲 = 更快出画面 + 更少内存占用；配合自动换源兜底弱网稳定性
-                        .setBufferDurationsMs(1000, 9000, 500, 1000)
-                        .setTargetBufferBytes(2 * 1024 * 1024)
+                        // 起播门槛保持短（快出画），最大缓冲与内存目标放宽到 12s / 4MB，
+                        // 抗网络波动、减少二次缓冲；1GB 内存电视完全承受得住
+                        .setBufferDurationsMs(1000, 12000, 500, 1000)
+                        .setTargetBufferBytes(4 * 1024 * 1024)
                         .setPrioritizeTimeOverSizeThresholds(true)
                         .build())
                 .build();
@@ -191,16 +209,20 @@ public class PlayerActivity extends Activity {
             handler.removeCallbacks(stallWatchdog);
             handler.removeCallbacks(longBufferWatchdog);
             bufferingSince = 0;
-            if (ElderApp.store.isAutoRepair()) {
-                autoRepairCurrent();
-            } else {
-                String label = (currentIndex + 1) + "  " + channels.get(currentIndex).name;
-                showName(label, true);
-                showHint(null, false);
-                showMessage("这个频道暂时没有可用线路\n按 ← → 换台");
-            }
+            handlePlaybackError();
         }
     };
+
+    private void handlePlaybackError() {
+        if (ElderApp.store.isAutoRepair()) {
+            autoRepairCurrent();
+        } else {
+            String label = (currentIndex + 1) + "  " + channels.get(currentIndex).name;
+            showName(label, true);
+            showHint(null, false);
+            showMessage("这个频道暂时没有可用线路\n按 ← → 换台");
+        }
+    }
 
     private void acquireWifiLock() {
         try {
@@ -296,8 +318,13 @@ public class PlayerActivity extends Activity {
         handler.postDelayed(stallWatchdog, 9000);
     }
 
-    /** 播放中反复缓冲：优先切备用线路，否则走自动换源挑更稳的线路 */
+    /** 播放中反复缓冲：切换备用线路或自动换源 */
     private void smoothSwitch() {
+        if (smoothSwitchCount >= 3 || repairing || !prepared) return;
+        smoothSwitchNow();
+    }
+
+    private void smoothSwitchNow() {
         if (smoothSwitchCount >= 3 || repairing || !prepared) return;
         smoothSwitchCount++;
         handler.removeCallbacks(longBufferWatchdog);
@@ -345,6 +372,7 @@ public class PlayerActivity extends Activity {
             repairing = false;
             if (fixed) {
                 everRepaired = true;
+                repairRetryDelay = 5000;
                 channels = ElderApp.store.loadLive();
                 if (currentIndex >= channels.size()) currentIndex = 0;
                 playCurrent();
@@ -352,13 +380,22 @@ public class PlayerActivity extends Activity {
                 showName(label, true);
                 showHint(null, false);
                 showMessage("正在自动扫描可用线路，请稍候…\n马上会自动重播，无需操作");
-                handler.postDelayed(retryRepair, 5000);
+                handler.postDelayed(retryRepair, repairRetryDelay);
+                repairRetryDelay = Math.min(30000, repairRetryDelay * 2);
             }
         });
     }
 
+    @Override
+    public void finish() {
+        super.finish();
+        // 低配电视省掉系统默认转场动画，回首页更快
+        overridePendingTransition(0, 0);
+    }
+
     private void switchChannel(int index) {
         handler.removeCallbacks(retryRepair);
+        repairRetryDelay = 5000;
         currentIndex = index;
         everRepaired = false;
         smoothSwitchCount = 0;

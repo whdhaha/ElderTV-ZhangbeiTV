@@ -199,8 +199,17 @@ public class SettingsActivity extends Activity {
     }
 
     @Override
+    public void finish() {
+        super.finish();
+        // 低配电视省掉系统默认转场动画，返回首页更快
+        overridePendingTransition(0, 0);
+    }
+
+    @Override
     protected void onDestroy() {
         AutoUpdater.setCallback(null);
+        // 搜索/导入用的线程池随页面释放，避免反复进出设置页累积常驻线程
+        pool.shutdownNow();
         super.onDestroy();
     }
 
