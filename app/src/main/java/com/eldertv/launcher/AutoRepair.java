@@ -150,15 +150,22 @@ public class AutoRepair {
     }
 
     private static String probeReason(String url, int timeoutMs) {
-        return probeOnce(url, timeoutMs, 0);
+        return probeOnce(url, timeoutMs, 0, null);
+    }
+
+    /** 实测可播线路的下载吞吐（KB/s），失败返回 -1；用于择优，避免「索引首包快但分片极慢」的假快线路 */
+    private static int probeSpeedKbps(String url, int timeoutMs) {
+        long[] speed = new long[1];
+        String reason = probeOnce(url, timeoutMs, 0, speed);
+        return reason == null && speed[0] > 0 ? (int) (speed[0] / 1024) : -1;
     }
 
     /**
      * 真正可播校验：入口能取到数据，且若是 HLS 列表则其第一条子流/分片也能取到数据。
      * 兼容相对路径分片与 master playlist（#EXT-X-STREAM-INF），避免“索引 200 但实际不能播”的假活线路。
-     * 最多递归 2 层：入口列表 → 子流列表 → 分片。
+     * 最多递归 2 层：入口列表 → 子流列表 → 分片；outSpeed 回填真实分片下载速度（字节/秒）。
      */
-    private static String probeOnce(String url, int timeoutMs, int depth) {
+    private static String probeOnce(String url, int timeoutMs, int depth, long[] outSpeed) {
         if (TextUtils.isEmpty(url) || !(url.startsWith("http://") || url.startsWith("https://"))) return "地址无效";
         HttpURLConnection conn = null;
         try {
@@ -172,6 +179,7 @@ public class AutoRepair {
             if (code < 200 || code >= 400) return "HTTP " + code;
             byte[] buf = new byte[4096];
             java.io.InputStream in = conn.getInputStream();
+            long tData = System.currentTimeMillis();
             int n = in.read(buf);
             if (n <= 0) return "无数据";
             String head = new String(buf, 0, n, "UTF-8");
@@ -209,12 +217,12 @@ public class AutoRepair {
                 } catch (Exception e) {
                     return "列表地址无效";
                 }
-                String sub = probeOnce(abs, Math.min(timeoutMs, 3500), depth + 1);
+                String sub = probeOnce(abs, Math.min(timeoutMs, 3500), depth + 1, outSpeed);
                 if (sub == null) return null;
                 return "无视频数据(" + sub + ")";
             }
             // 分片速度门槛：2.8 秒内读不到 48KB 说明线路“假活”（索引 200 但下载只有几 KB/s），不能当可用线路
-            long deadline = System.currentTimeMillis() + Math.min(timeoutMs, 2800);
+            long deadline = tData + Math.min(timeoutMs, 2800);
             int total = n;
             boolean eof = false;
             while (total < 48 * 1024 && System.currentTimeMillis() < deadline) {
@@ -223,6 +231,10 @@ public class AutoRepair {
                 total += r;
             }
             if (!eof && total < 48 * 1024) return "网速过慢";
+            if (outSpeed != null) {
+                long elapsed = Math.max(1L, System.currentTimeMillis() - tData);
+                outSpeed[0] = total * 1000L / elapsed;
+            }
             return null;
         } catch (Exception e) {
             return describe(e);
@@ -545,8 +557,8 @@ public class AutoRepair {
             if (list == null) { list = new ArrayList<>(); byHost.put(h, list); }
             list.add(u);
         }
-        /** 可用线路的实测响应耗时（毫秒）：自动换源时优先挑最快的一条 */
-        final Map<String, Long> latency = new java.util.concurrent.ConcurrentHashMap<>();
+        /** 可用线路的实测分片吞吐（KB/s）：按真实带宽择优，绝不按索引首包耗时排序 */
+        final Map<String, Integer> speed = new java.util.concurrent.ConcurrentHashMap<>();
         final java.util.concurrent.atomic.AtomicBoolean enough = new java.util.concurrent.atomic.AtomicBoolean(false);
         java.util.concurrent.ExecutorCompletionService<Boolean> ecs =
                 new java.util.concurrent.ExecutorCompletionService<>(PROBE_POOL);
@@ -556,11 +568,10 @@ public class AutoRepair {
             ecs.submit(() -> {
                 for (String u : group) {
                     if (enough.get() || !NetworkHelper.isOnline(ElderApp.instance)) break;
-                    long t0 = System.currentTimeMillis();
-                    boolean ok = checkSync(u, retry ? (isLowEndDevice() ? 3000 : 3800)
+                    int kbps = probeSpeedKbps(u, retry ? (isLowEndDevice() ? 3000 : 3800)
                             : (isLowEndDevice() ? 2500 : 3200));
-                    if (ok) latency.put(u, System.currentTimeMillis() - t0);
-                    if (ok) break; // 同服务器后续线路不必再测，尽快释放探测线程
+                    if (kbps >= 0) speed.put(u, kbps);
+                    if (kbps >= 0) break; // 同服务器后续线路不必再测，尽快释放探测线程
                 }
                 return true;
             });
@@ -572,22 +583,39 @@ public class AutoRepair {
                 Thread.currentThread().interrupt();
                 break;
             }
-            List<String> now = collectOk(urls, latency, maxOk);
-            if (now.size() >= maxOk) {
-                enough.set(true); // 已凑够所需线路，其余组的后续探测尽早退出，省流量省 CPU
+            List<String> now = collectOk(urls, speed, maxOk);
+            // 只有已凑够的线路都是流畅档才早退；慢速 IPTV 先完成时继续等 CDN，避免误选慢线路
+            if (now.size() >= maxOk && isFastEnough(now, maxOk, speed)) {
+                enough.set(true);
                 return now;
             }
         }
-        return collectOk(urls, latency, maxOk);
+        return collectOk(urls, speed, maxOk);
     }
 
-    /** 按实测响应耗时升序返回可用线路，保证自动换源首选最快的一条 */
-    private static List<String> collectOk(List<String> urls, Map<String, Long> latency, int maxOk) {
+    /** 0=流畅（CDN 通常数千 KB/s），1=一般，2=慢速 IPTV；已知慢速央视线路再降一档 */
+    private static int speedTier(String url, int kbps) {
+        int tier = kbps >= 600 ? 0 : (kbps >= 250 ? 1 : 2);
+        if (ChannelStore.isSlowCctvUrl(url)) tier++;
+        return tier;
+    }
+
+    private static boolean isFastEnough(List<String> ok, int maxOk, Map<String, Integer> speed) {
+        for (int i = 0; i < maxOk && i < ok.size(); i++) {
+            String u = ok.get(i);
+            if (speedTier(u, speed.get(u)) != 0) return false;
+        }
+        return true;
+    }
+
+    /** 按真实分片吞吐分档择优，同档保持源库候选顺序（稳定排序），不再按索引首包耗时排序 */
+    private static List<String> collectOk(List<String> urls, Map<String, Integer> speed, int maxOk) {
         List<String> ok = new ArrayList<>();
         for (String u : urls) {
-            if (latency.containsKey(u)) ok.add(u);
+            if (speed.containsKey(u)) ok.add(u);
         }
-        Collections.sort(ok, (a, b) -> Long.compare(latency.get(a), latency.get(b)));
+        Collections.sort(ok, (a, b) -> Integer.compare(
+                speedTier(a, speed.get(a)), speedTier(b, speed.get(b))));
         return ok.size() > maxOk ? new ArrayList<>(ok.subList(0, maxOk)) : ok;
     }
 

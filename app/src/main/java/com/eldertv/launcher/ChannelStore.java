@@ -45,6 +45,8 @@ public class ChannelStore {
     private static final String KEY_HUNAN_VOD_V536 = "hunan_vod_fix_v536";
     /** v5.38：修复央视 2/3/7/8 被误换到慢速备用后反复卡顿的问题 */
     private static final String KEY_CCTV_SMOOTH_V538 = "cctv_smooth_fix_v538";
+    /** v5.60：修复央视 1~8 被「首包最快」误判换成慢速 IPTV 线路后全系卡顿 */
+    private static final String KEY_CCTV_CDN_RESTORE = "cctv_cdn_restore_v560";
     /** v5.46：首页固定 10 台锁定；额外搜索/导入频道单独存放，不影响首页 */
     private static final String KEY_EXTRA_LIVE = "channels_extra";
     private static final String KEY_LOCK10_V546 = "lock_home10_v546";
@@ -141,13 +143,21 @@ public class ChannelStore {
             fixCctvSmoothV538();
             prefs.edit().putBoolean(KEY_CCTV_SMOOTH_V538, true).apply();
         }
+        if (!prefs.getBoolean(KEY_CCTV_CDN_RESTORE, false)) {
+            restoreCctvCdnV560();
+            prefs.edit().putBoolean(KEY_CCTV_CDN_RESTORE, true).apply();
+        }
     }
 
-    /** 实测仅 250~310KB/s 的慢速 IPTV 线路，不能作为央视首选备用（5MB 分片要下 18 秒以上） */
-    private static boolean isSlowCctvBackup(String url) {
+    /** 实测仅 120~310KB/s 的慢速 IPTV 线路：索引首包快，但分片下载极慢，绝不能当央视主线路 */
+    public static boolean isSlowCctvUrl(String url) {
         return url != null && (url.contains("39.165.39.49:85")
                 || url.contains("39.165.39.49:19901")
                 || url.contains("107.150.60.122/live/cctv8hd"));
+    }
+
+    private static boolean isSlowCctvBackup(String url) {
+        return isSlowCctvUrl(url);
     }
 
     /** v5.38：恢复被误切到慢速备用的央视 2/3/7/8，并把实测流畅的低码率线路排在备用最前 */
@@ -177,6 +187,40 @@ public class ChannelStore {
                 }
             }
             c.backups = merged;
+        }
+        if (changed) saveLive(cur);
+    }
+
+    /** v5.60：把被「首包最快」误判切到慢速 IPTV 的央视 1~8 主线路恢复为稳定 CDN，慢速线路降为末位备用 */
+    private void restoreCctvCdnV560() {
+        List<Channel> cur = loadLive();
+        boolean changed = false;
+        for (Channel c : cur) {
+            if (c == null || c.name == null || !c.name.startsWith("中央")) continue;
+            Channel def = null;
+            for (Channel d : defaultLive()) {
+                if (d.name.equals(c.name)) { def = d; break; }
+            }
+            if (def == null) continue;
+            // 前 10 台永久锁定，主线路以实测 7~8MB/s 的稳定 CDN 为准
+            if (!def.url.equals(c.url)) {
+                c.url = def.url;
+                changed = true;
+            }
+            if (c.backups != null && !c.backups.isEmpty()) {
+                List<String> fast = new ArrayList<>();
+                List<String> slow = new ArrayList<>();
+                for (String u : c.backups) {
+                    if (TextUtils.isEmpty(u) || u.equals(c.url)) { changed = true; continue; }
+                    if (isSlowCctvUrl(u)) slow.add(u); else fast.add(u);
+                }
+                List<String> ordered = new ArrayList<>(fast);
+                ordered.addAll(slow);
+                if (!ordered.equals(c.backups)) {
+                    c.backups = ordered;
+                    changed = true;
+                }
+            }
         }
         if (changed) saveLive(cur);
     }

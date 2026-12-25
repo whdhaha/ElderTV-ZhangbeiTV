@@ -128,14 +128,13 @@ public class PlayerActivity extends Activity {
                         .build();
             }
         };
-        // 网络层提速：Media3 默认连接/读取超时各 8 秒，慢源会长时间占着不起播也不换线；
-        // 收紧到连接 3s / 读取 6s（两次数据到达间隔），坏源更快触发自动换源；
-        // 统一 UA 与源探测一致、允许 http→https 跳转，避免部分源站对默认 UA 限速或 302 失败
+        // 网络层：连接超时 5s、读取超时恢复 Media3 默认 8s（HLS 分片生成间隔常 6~10 秒，
+        // 6s 会让央视等源反复超时换线）；保留 http→https 跳转，UA 用 Media3 默认，
+        // 与 v5.58 已验证的央视稳定播放表现一致
         DefaultHttpDataSource.Factory httpFactory = new DefaultHttpDataSource.Factory()
-                .setConnectTimeoutMs(3000)
-                .setReadTimeoutMs(6000)
-                .setAllowCrossProtocolRedirects(true)
-                .setUserAgent("okhttp/4.9");
+                .setConnectTimeoutMs(5000)
+                .setReadTimeoutMs(8000)
+                .setAllowCrossProtocolRedirects(true);
         DefaultDataSource.Factory dataSourceFactory =
                 new DefaultDataSource.Factory(this, httpFactory);
 
@@ -143,10 +142,10 @@ public class PlayerActivity extends Activity {
                 .setMediaSourceFactory(new DefaultMediaSourceFactory(dataSourceFactory))
                 .setTrackSelector(trackSelector)
                 .setLoadControl(new DefaultLoadControl.Builder()
-                        // 起播门槛保持短（快出画），最大缓冲与内存目标放宽到 12s / 4MB，
-                        // 抗网络波动、减少二次缓冲；1GB 内存电视完全承受得住
-                        .setBufferDurationsMs(1000, 12000, 500, 1000)
-                        .setTargetBufferBytes(4 * 1024 * 1024)
+                        // 起播门槛保持短（快出画），最大缓冲与内存目标恢复 9s / 2MB（v5.58 实测央视流畅），
+                        // 1GB 内存电视负担更轻、慢线路下二次缓冲等待更短
+                        .setBufferDurationsMs(1000, 9000, 500, 1000)
+                        .setTargetBufferBytes(2 * 1024 * 1024)
                         .setPrioritizeTimeOverSizeThresholds(true)
                         .build())
                 .build();
