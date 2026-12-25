@@ -2,26 +2,26 @@
 
 > 给老人用的超简化安卓电视桌面：**只有电视直播**，一屏 10 台，超大图标和大字，遥控器数字键一键选台，开机自启、可随时切回原系统。不刷机、不替换原系统、不含点播与视频通话。
 
-![长辈电视图标](https://github.com/whdhaha/ElderTV-ZhangbeiTV/releases/download/v5.52/icon.png)
+![长辈电视图标](https://github.com/whdhaha/ElderTV-ZhangbeiTV/releases/download/v5.57/icon.png)
 
-![长辈电视首页](https://github.com/whdhaha/ElderTV-ZhangbeiTV/releases/download/v5.52/home-v5.52.png)
+![长辈电视首页](https://github.com/whdhaha/ElderTV-ZhangbeiTV/releases/download/v5.57/home-v5.57.png)
 
 ![选中发光细节](https://github.com/whdhaha/ElderTV-ZhangbeiTV/releases/download/v5.52/focus-glow-detail.png)
 
 ## 直接下载安装包
 
-**[下载 长辈电视 v5.52 安装包（ElderTV-v5.52.apk）](https://github.com/whdhaha/ElderTV-ZhangbeiTV/releases/download/v5.52/ElderTV-v5.52.apk)**（约 5.5 MB）
+**[下载 长辈电视 v5.57 安装包（ElderTV-v5.57.apk）](https://github.com/whdhaha/ElderTV-ZhangbeiTV/releases/download/v5.57/ElderTV-v5.57.apk)**（约 5.7 MB）
 
 | 项目 | 内容 |
 |------|------|
-| 当前版本 | **v5.52**（versionCode 59） |
+| 当前版本 | **v5.57**（versionCode 64） |
 | 包名 | `com.eldertv.launcher` |
 | 适用系统 | Android 5.0+（minSdk 21 / targetSdk 34），安卓电视 / 机顶盒 / 安卓平板 |
-| 安装包文件 | `ElderTV-v5.52.apk`（即长辈电视-老年电视系统-v5.52.apk） |
-| 安装包 MD5 | `e62e808384be50df633be2b142442c01` |
+| 安装包文件 | `ElderTV-v5.57.apk`（即长辈电视-老年电视系统-v5.57.apk） |
+| 安装包 MD5 | `2bffd53d6de39b4d1af32a5bdb9300f0` |
 | 签名 SHA256 | `C5:84:B6:76:E8:82:C3:C8:EC:AE:67:95:ED:1E:2C:8E:FB:C2:37:EB:62:BC:D7:89:F8:66:E7:78:01:9C:77:BD` |
 
-完整版本历史见 [发布包/CHANGELOG.md](发布包/CHANGELOG.md)，本次更新说明见 [发布包/RELEASE_NOTES_v5.52.md](发布包/RELEASE_NOTES_v5.52.md)。
+完整版本历史见 [发布包/CHANGELOG.md](发布包/CHANGELOG.md)，本次更新说明见 [发布包/RELEASE_NOTES_v5.57.md](发布包/RELEASE_NOTES_v5.57.md)。
 
 ## 给长辈用：三步装好
 
@@ -42,7 +42,7 @@
 
 首页 1~8 央视、9 辽宁、10 湖南的名称、顺序、数量永久锁定，搜索或导入更多频道不会顶掉或改名；自动修复仍会更新线路。新增频道从第 11 台起追加到首页，可直接点击观看，遥控器按 `1` 再按 `1` 进第 11 台，超过一屏可在居中视窗内滚动。
 
-卡片区域固定在居中视窗内：放得下时整体垂直居中，上滑或新增频道滚动时只在视窗内部滚动，卡片不会上移遮挡顶部时间、日期、天气、设置栏与动态背景。3 列圆角轻突起白卡（中心亮白、四边极淡内收暗 + 外投影，像微微凸起的圆润按钮），大数字居中紧贴两行频道文字，字号用 `dp`，不受电视系统大字体缩放影响。新春红色动态背景，底部与两侧牡丹摇曳、烟花上冲绽放；选中卡片亮金边框 + 柔光外发光 + 浮起阴影。日期下方显示城市与实时天气（默认沈阳，可在设置页改）。
+卡片区域固定在居中视窗内：放得下时整体垂直居中，上滑或新增频道滚动时只在视窗内部滚动，卡片不会上移遮挡顶部时间、日期、天气、设置栏与动态背景。3 列圆角轻突起白卡（中心亮白、四边极淡内收暗 + 外投影，像微微凸起的圆润按钮），右下角各有一朵 48% 透明的新春牡丹，按粉 / 金 / 白交替（带金珠），贴边不越界、不挡文字；大数字居中紧贴两行频道文字，字号用 `dp`，不受电视系统大字体缩放影响。新春红色动态背景，底部与两侧牡丹摇曳、烟花上冲绽放；选中卡片亮金边框 + 柔光外发光 + 浮起阴影。日期下方显示城市与实时天气（默认沈阳，可在设置页改）。
 
 ## 遥控器操作
 
@@ -82,6 +82,7 @@
 
 **轻突起卡片（v5.52）**：首页频道卡片改为「中间亮、四周暗」的轻突起枕形效果，中间纯白鼓起、四边只留极淡内收暗，配合 4dp 外投影轻轻浮在新春背景上；聚焦态仍是亮金边框与柔光外发光，长辈一眼可辨。
 
+**卡片右下角新春花朵（v5.56 / v5.57）**：每张卡片右下角带一朵 48% 透明牡丹，按粉 / 金 / 白交替（1 粉、2 金、3 白……），花朵直接烘焙在卡片三态 9-patch 背景里，不在运行时叠加控件，文字与焦点稳定显示。
 
 ## 源码构建
 

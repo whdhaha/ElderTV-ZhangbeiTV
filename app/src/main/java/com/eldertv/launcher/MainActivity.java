@@ -351,15 +351,23 @@ public class MainActivity extends Activity {
 
     private class ChannelAdapter extends BaseAdapter {
         private final LayoutInflater inflater = LayoutInflater.from(MainActivity.this);
+        // 右下角花朵配色：粉/金/白/粉 四张一循环（与效果图一致），第 11 台起继续按序号循环
+        // 三套卡片背景（含花朵）都是静态 9-patch 资源、随布局在 XML 里指定，运行时不再叠加任何图层/花朵位图
+        private final int[] layouts = {
+                R.layout.grid_item_pink, R.layout.grid_item_gold,
+                R.layout.grid_item_white, R.layout.grid_item_pink
+        };
 
         @Override public int getCount() { return channels.size(); }
         @Override public Object getItem(int p) { return channels.get(p); }
         @Override public long getItemId(int p) { return p; }
+        @Override public int getViewTypeCount() { return layouts.length; }
+        @Override public int getItemViewType(int position) { return position % layouts.length; }
 
         @Override public View getView(int position, View convertView, ViewGroup parent) {
             View v = convertView;
             if (v == null) {
-                v = inflater.inflate(R.layout.grid_item, parent, false);
+                v = inflater.inflate(layouts[position % layouts.length], parent, false);
                 v.setOutlineProvider(CARD_OUTLINE);
                 v.setClipToOutline(false);
             }

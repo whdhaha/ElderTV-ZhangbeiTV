@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 选中态：金色柔光外发光 + 亮金边框纯白卡片 + 白色内高光浮雕 -->
+    <item android:state_focused="true">
+        <layer-list>
+            <item
+                android:left="-10dp"
+                android:right="-10dp"
+                android:top="-10dp"
+                android:bottom="-10dp">
+                <nine-patch android:src="@drawable/glow_gold" />
+            </item>
+            <item>
+                <nine-patch android:src="@drawable/card_focused_pink" />
+            </item>
+        </layer-list>
+    </item>
+    <!-- 按下态：同色柔光略收，深金反馈 -->
+    <item android:state_pressed="true">
+        <layer-list>
+            <item
+                android:left="-7dp"
+                android:right="-7dp"
+                android:top="-7dp"
+                android:bottom="-7dp">
+                <nine-patch android:src="@drawable/glow_gold" />
+            </item>
+            <item>
+                <nine-patch android:src="@drawable/card_pressed_pink" />
+            </item>
+        </layer-list>
+    </item>
+    <!-- 普通态：半透明白卡片 + 白色内高光与淡暖灰内阴影 + 细白边，形成浮雕立体感 -->
+    <item>
+        <nine-patch android:src="@drawable/card_normal_pink" />
+    </item>
+</selector>
