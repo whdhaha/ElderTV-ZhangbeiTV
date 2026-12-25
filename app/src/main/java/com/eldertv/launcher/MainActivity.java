@@ -127,10 +127,10 @@ public class MainActivity extends Activity {
         handler.postDelayed(clockTick, 30000);
         handler.postDelayed(weatherTick, 30 * 60 * 1000L);
         handler.postDelayed(updateTick, 30 * 60 * 1000L);
-        // 开机/回到首页后延迟检查远程更新，全程后台静默，首页无新增按钮
+        // 开机/回到首页后延迟检查远程更新，避开开机首屏与巡检抢资源，全程后台静默
         handler.postDelayed(() -> {
             if (foreground && !AutoRepair.isPlaybackActive()) AutoUpdater.check(this, false);
-        }, 4000);
+        }, 15000);
         // 按用户在设置里选择的「打开软件后直接进入」跳转，默认仍停留在首页
         handler.postDelayed(this::applyStartupMode, 150);
     }
@@ -196,15 +196,22 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** 每 5 分钟后台巡检一次，提前自动更换失效的直播源 */
+    /** 低配电视放宽巡检频率、每次只检少量频道并轮换，避免周期性占满 CPU 与网络 */
     private void maybeAutoPatrol() {
         if (!ElderApp.store.isAutoRepair() || patrolRunning || AutoRepair.isPlaybackActive()) return;
         long now = System.currentTimeMillis();
-        if (now - ElderApp.store.getLastPatrol() < 5 * 60 * 1000L) return;
+        boolean lowEnd = AutoRepair.isLowEndDevice();
+        long interval = lowEnd ? 20 * 60 * 1000L : 8 * 60 * 1000L;
+        if (now - ElderApp.store.getLastPatrol() < interval) return;
+        final int batch = lowEnd ? 3 : 8;
         patrolRunning = true;
         ElderApp.store.setLastPatrol(now);
-        repair.patrol(12, (checked, broken, fixed) -> {
+        SharedPreferences sp = getSharedPreferences("eldertv_prefs", MODE_PRIVATE);
+        final int start = Math.max(0, sp.getInt("patrol_cursor", 0));
+        repair.patrol(batch, start, (checked, broken, fixed) -> {
             patrolRunning = false;
+            int total = channels.size();
+            if (total > 0) sp.edit().putInt("patrol_cursor", (start + batch) % total).apply();
             if (fixed > 0) {
                 loadChannels();
                 tvStatus.setText("已自动修复 " + fixed + " 个失效频道");
@@ -234,9 +241,27 @@ public class MainActivity extends Activity {
         tvDate.setText(new SimpleDateFormat("yyyy年M月d日  E", Locale.getDefault()).format(now));
     }
 
+    private static boolean sameChannels(List<Channel> a, List<Channel> b) {
+        if (a.size() != b.size()) return false;
+        for (int i = 0; i < a.size(); i++) {
+            Channel x = a.get(i), y = b.get(i);
+            if (x == null || y == null) {
+                if (x != y) return false;
+            } else if (!String.valueOf(x.name).equals(String.valueOf(y.name))
+                    || !String.valueOf(x.url).equals(String.valueOf(y.url))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     private void loadChannels() {
-        channels = ElderApp.store.loadLive();
+        List<Channel> next = ElderApp.store.loadLive();
+        boolean changed = !sameChannels(channels, next);
+        channels = next;
         tvStatus.setText("");
+        // 从播放页返回且直播源没变时，不重刷整个 GridView，回首页更快更跟手
+        if (!changed) return;
         adapter.notifyDataSetChanged();
         gridView.post(() -> {
             fitTopBar();
@@ -349,6 +374,11 @@ public class MainActivity extends Activity {
         return super.dispatchKeyEvent(event);
     }
 
+    private static class CardHolder {
+        TextView no, text, digit;
+        int position;
+    }
+
     private class ChannelAdapter extends BaseAdapter {
         private final LayoutInflater inflater = LayoutInflater.from(MainActivity.this);
         // 右下角花朵配色：粉/金/白/粉 四张一循环（与效果图一致），第 11 台起继续按序号循环
@@ -356,6 +386,11 @@ public class MainActivity extends Activity {
         private final int[] layouts = {
                 R.layout.grid_item_pink, R.layout.grid_item_gold,
                 R.layout.grid_item_white, R.layout.grid_item_pink
+        };
+        // 复用 ViewHolder 与点击监听，滚动/刷新时不做重复 findViewById，减少 GC 卡顿
+        private final View.OnClickListener cardClick = v -> {
+            CardHolder h = (CardHolder) v.getTag();
+            if (h != null) openChannel(h.position);
         };
 
         @Override public int getCount() { return channels.size(); }
@@ -366,20 +401,26 @@ public class MainActivity extends Activity {
 
         @Override public View getView(int position, View convertView, ViewGroup parent) {
             View v = convertView;
+            CardHolder h;
             if (v == null) {
                 v = inflater.inflate(layouts[position % layouts.length], parent, false);
                 v.setOutlineProvider(CARD_OUTLINE);
                 v.setClipToOutline(false);
+                h = new CardHolder();
+                h.no = v.findViewById(R.id.itemNo);
+                h.text = v.findViewById(R.id.itemText);
+                h.digit = v.findViewById(R.id.itemDigit);
+                v.setTag(h);
+                // 直接给按钮绑定点击，避免 GridView 子 View 消费事件导致点击/确定键无效
+                v.setOnClickListener(cardClick);
+            } else {
+                h = (CardHolder) v.getTag();
             }
-            TextView no = v.findViewById(R.id.itemNo);
-            TextView t = v.findViewById(R.id.itemText);
-            TextView digit = v.findViewById(R.id.itemDigit);
+            h.position = position;
             Channel c = channels.get(position);
-            no.setText(String.valueOf(position + 1));
-            t.setText(c.name);
-            digit.setText("按遥控器数字" + (position + 1));
-            // 直接给按钮绑定点击，避免 GridView 子 View 消费事件导致点击/确定键无效
-            v.setOnClickListener(v1 -> openChannel(position));
+            h.no.setText(String.valueOf(position + 1));
+            h.text.setText(c.name);
+            h.digit.setText("按遥控器数字" + (position + 1));
             return v;
         }
     }
