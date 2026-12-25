@@ -2,26 +2,26 @@
 
 > 给老人用的超简化安卓电视桌面：**只有电视直播**，一屏 10 台，超大图标和大字，遥控器数字键一键选台，开机自启、可随时切回原系统。不刷机、不替换原系统、不含点播与视频通话。
 
-![长辈电视图标](https://github.com/whdhaha/ElderTV-ZhangbeiTV/releases/download/v5.57/icon.png)
+![长辈电视图标](https://github.com/whdhaha/ElderTV-ZhangbeiTV/releases/download/v5.58/icon.png)
 
-![长辈电视首页](https://github.com/whdhaha/ElderTV-ZhangbeiTV/releases/download/v5.57/home-v5.57.png)
+![长辈电视首页](https://github.com/whdhaha/ElderTV-ZhangbeiTV/releases/download/v5.58/home-v5.58.png)
 
 ![选中发光细节](https://github.com/whdhaha/ElderTV-ZhangbeiTV/releases/download/v5.52/focus-glow-detail.png)
 
 ## 直接下载安装包
 
-**[下载 长辈电视 v5.57 安装包（ElderTV-v5.57.apk）](https://github.com/whdhaha/ElderTV-ZhangbeiTV/releases/download/v5.57/ElderTV-v5.57.apk)**（约 5.7 MB）
+**[下载 长辈电视 v5.58 安装包（ElderTV-v5.58.apk）](https://github.com/whdhaha/ElderTV-ZhangbeiTV/releases/download/v5.58/ElderTV-v5.58.apk)**（约 5.7 MB）
 
 | 项目 | 内容 |
 |------|------|
-| 当前版本 | **v5.57**（versionCode 64） |
+| 当前版本 | **v5.58**（versionCode 65） |
 | 包名 | `com.eldertv.launcher` |
 | 适用系统 | Android 5.0+（minSdk 21 / targetSdk 34），安卓电视 / 机顶盒 / 安卓平板 |
-| 安装包文件 | `ElderTV-v5.57.apk`（即长辈电视-老年电视系统-v5.57.apk） |
-| 安装包 MD5 | `2bffd53d6de39b4d1af32a5bdb9300f0` |
+| 安装包文件 | `ElderTV-v5.58.apk`（即长辈电视-老年电视系统-v5.58.apk） |
+| 安装包 MD5 | `cb1c0049015cbcdba040811651feafdc` |
 | 签名 SHA256 | `C5:84:B6:76:E8:82:C3:C8:EC:AE:67:95:ED:1E:2C:8E:FB:C2:37:EB:62:BC:D7:89:F8:66:E7:78:01:9C:77:BD` |
 
-完整版本历史见 [发布包/CHANGELOG.md](发布包/CHANGELOG.md)，本次更新说明见 [发布包/RELEASE_NOTES_v5.57.md](发布包/RELEASE_NOTES_v5.57.md)。
+完整版本历史见 [发布包/CHANGELOG.md](发布包/CHANGELOG.md)，本次更新说明见 [发布包/RELEASE_NOTES_v5.58.md](发布包/RELEASE_NOTES_v5.58.md)。
 
 ## 给长辈用：三步装好
 
@@ -60,7 +60,8 @@
 ## 核心能力
 
 - **全自动检测与换源（默认开启，长辈无需操作）**：打不开、无反应、卡顿时后台自动探测、严格同台匹配（央视按编号锁定，排除广告/购物/地方台/5+/8K）、切换并重播；「M3U 索引 + 视频分片」双重验证，拦截点播录像与假活线路；低并发按服务器分组探测，失败时并发重扫公开源库。
-- **弱网省流量**：主线路低码率 CDN，ExoPlayer 限制最高 1.5 Mbps、缓冲目标 12 秒 / 4 MB，约 500 KB/s 即可稳定观看；央视 2/3/7/8 备有低码率备用池。
+- **弱网省流量**：主线路低码率 CDN，ExoPlayer 限制最高 1080p / 1.5 Mbps、缓冲目标 9 秒 / 2 MB，约 500 KB/s 即可稳定观看；央视 2/3/7/8 备有低码率备用池。
+- **低内存电视加速（v5.58，面向海信 Vidda R43 43 寸 1GB+8GB 等低配电视）**：自动识别低内存设备，首页新春背景一次性预缩放到屏幕尺寸、15fps 运行、摆动切片与烟花/牡丹粒子减半；换台复用解码器不再 `stop()` 重建；缓冲收窄为 9 秒 / 2 MB 并限制最高 1080p；后台巡检改为每 20 分钟轮换检 3 台、线程与源库缓存收敛、不做无谓全量重扫；卡片列表复用 ViewHolder。界面、花朵配色与全部功能保持 v5.57 原样，遥控器按键、换台和起播更跟手。
 - **音量增强**：播放链路安全增益 +8 dB 与软限幅，央视等音量偏小频道更清楚，不破音。
 - **远程自动更新**：设置页首次授权后，异地自动检查、下载、校验 MD5、安装；首页不加任何按钮。
 - **打开软件三选一**：设置页「⑦ 开机自启与打开方式」中可切换「首页选台 / 中央一套 / 上次频道」，按遥控器 Home 键可回原系统。
