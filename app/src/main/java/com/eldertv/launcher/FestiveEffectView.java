@@ -1,5 +1,6 @@
 package com.eldertv.launcher;
 
+import android.app.ActivityManager;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -29,10 +30,14 @@ import java.util.Random;
  */
 public class FestiveEffectView extends View {
 
-    private static final float FRAME_INTERVAL_MS = 1000f / 30f; // 30fps，电视盒子也能稳跑
+    private static final float FRAME_INTERVAL_MS = 1000f / 30f;
+    private static final float LOW_END_FRAME_INTERVAL_MS = 1000f / 15f; // 1GB 内存电视：15fps 足够柔和，CPU 占用减半
     private static final int MAX_ROCKETS = 3;
     private static final int MAX_BURSTS = 4;
     private static final int MAX_FLOWERS = 6;
+    private static final int LOW_END_MAX_ROCKETS = 2;
+    private static final int LOW_END_MAX_BURSTS = 2;
+    private static final int LOW_END_MAX_FLOWERS = 3;
 
     private static final int[][] PALETTES = {
             {0xFFF48FB1, 0xFFF8BBD0, 0xFFFFE3EC, 0xFFFFD54F}, // 粉牡丹
@@ -59,16 +64,19 @@ public class FestiveEffectView extends View {
 
     private final Random random = new Random();
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint bgPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+    // 背景已预缩放到视图尺寸，1:1 绘制不需要 FILTER_BITMAP_FLAG，省掉每帧双线性采样
+    private final Paint bgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path petalPath = new Path();
-    private final Rect bgDst = new Rect();
     private final Rect srcRect = new Rect();
     private final Rect dstRect = new Rect();
 
-    private Bitmap bgBitmap;
-    private float imageScale = 1f;
-    private float imageOffsetX = 0f;
-    private float imageOffsetY = 0f;
+    /** 只保留与 View 等尺寸的预缩放背景，避免每帧全屏缩放 1920x1080 原图 */
+    private Bitmap displayBitmap;
+    private boolean lowEnd = false;
+    private float frameIntervalMs = FRAME_INTERVAL_MS;
+    private int maxRockets = MAX_ROCKETS;
+    private int maxBursts = MAX_BURSTS;
+    private int maxFlowers = MAX_FLOWERS;
 
     private final List<Rocket> rockets = new ArrayList<>();
     private final List<Burst> bursts = new ArrayList<>();
@@ -81,9 +89,9 @@ public class FestiveEffectView extends View {
             long nowMs = frameTimeNanos / 1_000_000L;
             if (lastFrameMs == 0) lastFrameMs = nowMs - (long) FRAME_INTERVAL_MS;
             float dt = (nowMs - lastFrameMs) / 1000f;
-            if (dt >= FRAME_INTERVAL_MS / 1000f) {
+            if (dt >= frameIntervalMs / 1000f) {
                 lastFrameMs = nowMs;
-                step(Math.min(dt, 0.06f));
+                step(Math.min(dt, 0.08f));
                 invalidate();
             }
             Choreographer.getInstance().postFrameCallback(this);
@@ -119,6 +127,20 @@ public class FestiveEffectView extends View {
 
     private void init() {
         density = getResources().getDisplayMetrics().density;
+        // 1GB 内存 / 小堆电视自动降频减粒子：保持同样的花朵摇曳与烟花观感，不重装点
+        try {
+            ActivityManager am = (ActivityManager) getContext().getSystemService(Context.ACTIVITY_SERVICE);
+            lowEnd = (am != null && am.getMemoryClass() <= 128)
+                    || Runtime.getRuntime().maxMemory() < 256L * 1024 * 1024;
+        } catch (Exception ignored) {
+            lowEnd = false;
+        }
+        if (lowEnd) {
+            frameIntervalMs = LOW_END_FRAME_INTERVAL_MS;
+            maxRockets = LOW_END_MAX_ROCKETS;
+            maxBursts = LOW_END_MAX_BURSTS;
+            maxFlowers = LOW_END_MAX_FLOWERS;
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1) {
             try {
                 reduceMotion = Settings.Global.getFloat(getContext().getContentResolver(),
@@ -128,6 +150,23 @@ public class FestiveEffectView extends View {
             }
         }
         setWillNotDraw(false);
+    }
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        if (displayBitmap == null && width > 0 && height > 0) loadBackground();
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        // 退出应用时及时释放 1080p 背景位图，给 1GB 内存电视留出空间
+        pause();
+        if (displayBitmap != null) {
+            displayBitmap.recycle();
+            displayBitmap = null;
+        }
+        super.onDetachedFromWindow();
     }
 
     @Override
@@ -141,30 +180,35 @@ public class FestiveEffectView extends View {
         if (wanted && !running) resume();
     }
 
-    /** 与 ImageView centerCrop 完全一致的映射，保证花朵位置与原背景图不偏移 */
+    /** 与 ImageView centerCrop 完全一致的映射：一次性预缩放到 View 尺寸，之后每帧按 1:1 绘制 */
     private void loadBackground() {
-        if (bgBitmap == null) {
-            bgBitmap = BitmapFactory.decodeResource(getResources(), R.drawable.bg_newyear);
+        if (displayBitmap != null) {
+            displayBitmap.recycle();
+            displayBitmap = null;
         }
-        if (bgBitmap == null || width <= 0 || height <= 0) return;
-        imageScale = Math.max(width / (float) bgBitmap.getWidth(),
-                height / (float) bgBitmap.getHeight());
-        float dw = bgBitmap.getWidth() * imageScale;
-        float dh = bgBitmap.getHeight() * imageScale;
-        imageOffsetX = (width - dw) / 2f;
-        imageOffsetY = (height - dh) / 2f;
-        bgDst.set(Math.round(imageOffsetX), Math.round(imageOffsetY),
-                Math.round(imageOffsetX + dw), Math.round(imageOffsetY + dh));
+        int vw = Math.round(width), vh = Math.round(height);
+        if (vw <= 0 || vh <= 0) return;
+        Bitmap src = BitmapFactory.decodeResource(getResources(), R.drawable.bg_newyear);
+        if (src == null) return;
+        float scale = Math.max(vw / (float) src.getWidth(), vh / (float) src.getHeight());
+        int dw = Math.max(vw, Math.round(src.getWidth() * scale));
+        int dh = Math.max(vh, Math.round(src.getHeight() * scale));
+        Bitmap scaled = (dw == src.getWidth() && dh == src.getHeight())
+                ? src : Bitmap.createScaledBitmap(src, dw, dh, true);
+        int ox = (dw - vw) / 2;
+        int oy = (dh - vh) / 2;
+        Bitmap cropped = Bitmap.createBitmap(scaled, ox, oy, vw, vh);
+        if (cropped != scaled) scaled.recycle();
+        if (scaled != src) src.recycle();
+        displayBitmap = cropped;
     }
 
     private float toBitmapX(float screenX) {
-        float x = (screenX - imageOffsetX) / imageScale;
-        return Math.max(0f, Math.min(bgBitmap.getWidth(), x));
+        return Math.max(0f, Math.min(width, screenX));
     }
 
     private float toBitmapY(float screenY) {
-        float y = (screenY - imageOffsetY) / imageScale;
-        return Math.max(0f, Math.min(bgBitmap.getHeight(), y));
+        return Math.max(0f, Math.min(height, screenY));
     }
 
     public void resume() {
@@ -198,13 +242,13 @@ public class FestiveEffectView extends View {
     private void step(float dt) {
         elapsed += dt;
 
-        if (elapsed >= nextFireworkAt && rockets.size() < MAX_ROCKETS) {
+        if (elapsed >= nextFireworkAt && rockets.size() < maxRockets) {
             spawnRocket();
-            nextFireworkAt = elapsed + 1.6f + random.nextFloat() * 1.2f;
+            nextFireworkAt = elapsed + (lowEnd ? 2.2f : 1.6f) + random.nextFloat() * 1.2f;
         }
-        if (elapsed >= nextFlowerAt && flowers.size() < MAX_FLOWERS) {
+        if (elapsed >= nextFlowerAt && flowers.size() < maxFlowers) {
             spawnFlower();
-            nextFlowerAt = elapsed + 2.0f + random.nextFloat() * 1.4f;
+            nextFlowerAt = elapsed + (lowEnd ? 2.6f : 2.0f) + random.nextFloat() * 1.4f;
         }
 
         // 烟花升空
@@ -272,7 +316,7 @@ public class FestiveEffectView extends View {
         b.x = cx;
         b.y = cy;
         b.life = 1.55f;
-        int count = 26 + random.nextInt(14);
+        int count = lowEnd ? 14 + random.nextInt(8) : 26 + random.nextInt(14);
         float radiusScale = 0.90f + random.nextFloat() * 0.45f;
         for (int i = 0; i < count; i++) {
             double angle = (Math.PI * 2 * i) / count + (random.nextFloat() - 0.5f) * 0.14;
@@ -290,7 +334,7 @@ public class FestiveEffectView extends View {
             b.sparks.add(s);
         }
         bursts.add(b);
-        if (bursts.size() > MAX_BURSTS) bursts.remove(0);
+        if (bursts.size() > maxBursts) bursts.remove(0);
     }
 
     private void spawnFlower() {
@@ -326,14 +370,16 @@ public class FestiveEffectView extends View {
 
     /** 绘制新春背景并让底部花带与两侧花朵随风轻轻摆动 */
     private void drawBackground(Canvas canvas) {
-        if (bgBitmap == null) return;
+        if (displayBitmap == null) return;
         bgPaint.setAlpha(255);
-        canvas.drawBitmap(bgBitmap, null, bgDst, bgPaint);
+        canvas.drawBitmap(displayBitmap, 0, 0, bgPaint);
         if (!running || reduceMotion) return;
 
+        // 低配电视放宽切片宽度：摆动依然连续，但每帧 drawBitmap 次数降到原来的约 1/3
+        float sliceWidthScale = lowEnd ? 3f : 1f;
         for (SwayBand band : SWAY_BANDS) {
             float omega = (float) (Math.PI * 2.0 / band.period);
-            int slices = Math.max(1, (int) Math.ceil((band.nx1 - band.nx0) / band.sliceWidth));
+            int slices = Math.max(1, (int) Math.ceil((band.nx1 - band.nx0) / (band.sliceWidth * sliceWidthScale)));
             float step = (band.nx1 - band.nx0) / slices;
             for (int i = 0; i < slices; i++) {
                 float nx0 = band.nx0 + i * step;
@@ -361,7 +407,7 @@ public class FestiveEffectView extends View {
                 canvas.translate(pivotX, pivotY);
                 canvas.rotate(angle);
                 canvas.translate(-pivotX, -pivotY);
-                canvas.drawBitmap(bgBitmap, srcRect, dstRect, bgPaint);
+                canvas.drawBitmap(displayBitmap, srcRect, dstRect, bgPaint);
                 canvas.restore();
             }
         }
@@ -380,8 +426,8 @@ public class FestiveEffectView extends View {
     private void drawBloomingFlower(Canvas canvas, Flower f, float alpha) {
         float bloom = easeOutCubic(f.bloom);
         int[] colors = f.palette;
-        int outerPetals = 7;
-        int innerPetals = 5;
+        int outerPetals = lowEnd ? 5 : 7;
+        int innerPetals = lowEnd ? 3 : 5;
         float spread = 0.22f + 0.78f * bloom; // 花苞 -> 完全张开
         float petalLen = f.size * 0.62f * spread;
         float petalWid = f.size * 0.30f * (0.35f + 0.65f * bloom);
@@ -479,10 +525,13 @@ public class FestiveEffectView extends View {
             for (Spark s : b.sparks) {
                 float lifeRatio = 1f - s.age / s.life;
                 float a = Math.max(0f, lifeRatio * lifeRatio);
-                paint.setAlpha((int) (55 * a));
-                paint.setColor(s.color);
-                canvas.drawCircle(s.x, s.y, s.size * 1.55f, paint);
+                if (!lowEnd) {
+                    paint.setAlpha((int) (55 * a));
+                    paint.setColor(s.color);
+                    canvas.drawCircle(s.x, s.y, s.size * 1.55f, paint);
+                }
                 paint.setAlpha((int) (240 * a));
+                paint.setColor(s.color);
                 canvas.drawCircle(s.x, s.y, s.size, paint);
             }
         }
