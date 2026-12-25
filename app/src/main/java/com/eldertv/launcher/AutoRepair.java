@@ -1,5 +1,6 @@
 package com.eldertv.launcher;
 
+import android.app.ActivityManager;
 import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
@@ -51,10 +52,10 @@ public class AutoRepair {
             "https://live.zbds.top/tv/iptv4.m3u"
     };
 
-    /** 低并发线程池：同一服务器不会同时打多条请求，避免限流误判 */
-    private static final ExecutorService POOL = Executors.newFixedThreadPool(4);
+    /** 低并发线程池：1GB 内存电视上减少线程与网络争抢，同一服务器不会同时打多条请求 */
+    private static final ExecutorService POOL = Executors.newFixedThreadPool(2);
     /** 独立探测池：避免与修复任务共用 POOL 造成嵌套等待 */
-    private static final ExecutorService PROBE_POOL = Executors.newFixedThreadPool(6);
+    private static final ExecutorService PROBE_POOL = Executors.newFixedThreadPool(3);
     private static volatile List<Channel> memoryCatalog;
     private static volatile long memoryCatalogAt;
     private static volatile boolean refreshing = false;
@@ -73,6 +74,18 @@ public class AutoRepair {
 
     public static boolean isPlaybackActive() {
         return playbackActive;
+    }
+
+    /** 低配电视（1GB 内存 / 小堆）：巡检与源库刷新进一步保守，避免抢 CPU 与带宽 */
+    public static boolean isLowEndDevice() {
+        try {
+            if (ElderApp.instance == null) return false;
+            ActivityManager am = (ActivityManager) ElderApp.instance.getSystemService(Context.ACTIVITY_SERVICE);
+            return (am != null && am.getMemoryClass() <= 128)
+                    || Runtime.getRuntime().maxMemory() < 256L * 1024 * 1024;
+        } catch (Exception ignored) {
+            return false;
+        }
     }
 
     /** 退出播放后可在空闲时刷新源库 */
@@ -243,7 +256,7 @@ public class AutoRepair {
         }
     }
 
-    /** 快速取源库：内置源 + 内存 → 本地缓存（同时后台刷新）→ 首次仅下载主库 */
+    /** 快速取源库：内置源 + 内存 → 本地缓存 → 首次仅下载主库，不触发全量后台扫描 */
     private List<Channel> getCatalogFast() {
         long now = System.currentTimeMillis();
         List<Channel> builtin = loadBuiltinCatalog();
@@ -256,7 +269,6 @@ public class AutoRepair {
         if (!parsed.isEmpty()) {
             memoryCatalog = parsed;
             memoryCatalogAt = now;
-            refreshCatalogNow(false);
             return merge(builtin, parsed);
         }
         String text = downloadText(CATALOG_URLS[0], 7000);
@@ -266,8 +278,8 @@ public class AutoRepair {
             ElderApp.store.saveCatalogCache(text);
             memoryCatalog = parsed;
             memoryCatalogAt = now;
-            refreshCatalogNow(false);
         }
+        // 不再顺带全量重扫 8 个源库；只有 repairOne 找不到可用线路时才联网重扫
         return merge(builtin, parsed);
     }
 
@@ -296,11 +308,11 @@ public class AutoRepair {
         Map<String, Channel> merged = new LinkedHashMap<>();
         StringBuilder cacheText = new StringBuilder();
         final int n = CATALOG_URLS.length;
-        java.util.concurrent.ExecutorService tmp = Executors.newFixedThreadPool(Math.min(n, 6));
+        java.util.concurrent.ExecutorService tmp = Executors.newFixedThreadPool(Math.min(n, isLowEndDevice() ? 3 : 6));
         List<java.util.concurrent.Future<String>> futures = new ArrayList<>();
         for (final String u : CATALOG_URLS) {
             futures.add(tmp.submit(new Callable<String>() {
-                @Override public String call() { return downloadText(u, 8000); }
+                @Override public String call() { return downloadText(u, 6000); }
             }));
         }
         tmp.shutdown();
@@ -308,7 +320,7 @@ public class AutoRepair {
         for (int i = 0; i < n; i++) {
             String t = null;
             try {
-                t = futures.get(i).get(12, java.util.concurrent.TimeUnit.SECONDS);
+                t = futures.get(i).get(10, java.util.concurrent.TimeUnit.SECONDS);
             } catch (Exception ignored) {}
             texts.add(TextUtils.isEmpty(t) ? null : t);
         }
@@ -317,7 +329,7 @@ public class AutoRepair {
             if (TextUtils.isEmpty(text)) continue;
             List<Channel> parsed = M3UParser.parse(text);
             if (parsed.isEmpty()) continue;
-            if (cacheText.length() + text.length() <= 1_500_000) cacheText.append(text).append('\n');
+            if (cacheText.length() + text.length() <= 800_000) cacheText.append(text).append('\n');
             for (Channel c : parsed) {
                 if (!merged.containsKey(c.url)) merged.put(c.url, c);
             }
@@ -347,7 +359,7 @@ public class AutoRepair {
             String line;
             while ((line = reader.readLine()) != null) {
                 sb.append(line).append('\n');
-                if (sb.length() > 2_500_000) break;
+                if (sb.length() > 1_200_000) break;
             }
             reader.close();
             return sb.toString();
@@ -534,7 +546,8 @@ public class AutoRepair {
             final List<String> group = e.getValue();
             ecs.submit(() -> {
                 for (String u : group) {
-                    boolean ok = checkSync(u, retry ? 3800 : 3200);
+                    boolean ok = checkSync(u, retry ? (isLowEndDevice() ? 3000 : 3800)
+                            : (isLowEndDevice() ? 2500 : 3200));
                     result.put(u, ok);
                     if (ok) break; // 同服务器后续线路不必再测，尽快释放探测线程
                 }
@@ -651,6 +664,11 @@ public class AutoRepair {
 
     /** 巡检并自动修复失效频道。maxCheck=0 表示检测全部 */
     public void patrol(final int maxCheck, final PatrolCallback cb) {
+        patrol(maxCheck, 0, cb);
+    }
+
+    /** 从 startIndex 开始环绕巡检；低配电视跳过「顺手补备用」以省 CPU/流量 */
+    public void patrol(final int maxCheck, final int startIndex, final PatrolCallback cb) {
         if (playbackActive) {
             main.post(() -> cb.onDone(0, 0, 0));
             return;
@@ -658,10 +676,16 @@ public class AutoRepair {
         POOL.execute(() -> {
             List<Channel> list = ElderApp.store.loadLive();
             int total = list.size();
+            if (total == 0) {
+                main.post(() -> cb.onDone(0, 0, 0));
+                return;
+            }
             int limit = maxCheck <= 0 ? total : Math.min(maxCheck, total);
             final int[] broken = {0};
             final int[] fixed = {0};
-            List<Channel> subset = new ArrayList<>(list.subList(0, limit));
+            int start = startIndex <= 0 ? 0 : startIndex % total;
+            List<Channel> subset = new ArrayList<>(limit);
+            for (int i = 0; i < limit; i++) subset.add(list.get((start + i) % total));
             List<String> urls = new ArrayList<>();
             for (Channel c : subset) urls.add(c.url == null ? "" : c.url.trim());
             List<String> alive = probeUrls(urls, limit, false);
@@ -673,8 +697,9 @@ public class AutoRepair {
                     broken[0]++;
                     if (catalog == null) catalog = getCatalogFast();
                     if (repairOne(c, catalog, false).fixed) fixed[0]++;
-                } else if (c.backups == null || c.backups.isEmpty()) {
+                } else if (!isLowEndDevice() && (c.backups == null || c.backups.isEmpty())) {
                     // 顺手给可用但尚无备用线路的频道补充备用，提高后续自动修复速度
+                    // 低配电视不做这项预防性探测，只在频道真的失效时才换源
                     if (catalog == null) catalog = getCatalogFast();
                     List<String> cands = candidateUrls(c.name, catalog, c.url);
                     List<String> ok = probeUrls(cands, 2);
