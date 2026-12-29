@@ -53,6 +53,8 @@ public class PlayerActivity extends Activity {
     private boolean prepared = false;
     private boolean repairing = false;
     private boolean everRepaired = false;
+    /** 默认 CDN 后台探活中：避免起播看门狗反复发起重复探测 */
+    private boolean probingDefault = false;
     private final Runnable retryRepair = this::autoRepairCurrent;
     /** 无可用源时的退避重试间隔：5→10→20→30 秒，避免源全失效时持续空转 */
     private int repairRetryDelay = 5000;
@@ -60,17 +62,32 @@ public class PlayerActivity extends Activity {
     private long lastBufferAt = 0;
     private int bufferCountInWindow = 0;
 
-    /** 首次起播 9 秒仍无画面才检查；若仍在积极加载，再宽限 7 秒，兼顾低配电视起播慢与坏源快速切换 */
+    /**
+     * 首次起播看门狗：低配电视首次打开播放页时，首页动效收尾、DNS/TCP 建连与首个 4MB 分片
+     * 下载会叠加，不能在此时再起后台探测抢带宽。只要播放器仍在积极加载就静默等足 25 秒，
+     * 真卡死（不再加载）才走换源。
+     */
     private int stallExtends = 0;
     private final Runnable stallWatchdog = new Runnable() {
         @Override public void run() {
             if (prepared || repairing) return;
             int state = player.getPlaybackState();
-            if (stallExtends < 1 && (state == Player.STATE_BUFFERING || player.isLoading())) {
-                stallExtends++;
-                showHint("网络较慢，正在加载…", false);
-                handler.postDelayed(this, 7000);
-                return;
+            boolean loading = state == Player.STATE_BUFFERING || player.isLoading();
+            if (loading) {
+                if (stallExtends < 2) {
+                    stallExtends++;
+                    showHint("网络较慢，正在加载…", false);
+                    handler.postDelayed(this, 8000);
+                    return;
+                }
+                // 已积极加载 25 秒仍无画面：默认 CDN 是实测最优线路，继续等它缓冲出画，
+                // 不再后台探测抢带宽，也不把主线路换成慢备用
+                if (!channels.isEmpty() && currentIndex < channels.size()
+                        && ChannelStore.isDefaultMainUrl(channels.get(currentIndex).url)) {
+                    showHint("正在加载，请稍候…", false);
+                    handler.postDelayed(this, 10000);
+                    return;
+                }
             }
             autoRepairCurrent();
         }
@@ -142,10 +159,11 @@ public class PlayerActivity extends Activity {
                 .setMediaSourceFactory(new DefaultMediaSourceFactory(dataSourceFactory))
                 .setTrackSelector(trackSelector)
                 .setLoadControl(new DefaultLoadControl.Builder()
-                        // 起播门槛保持短（快出画），最大缓冲与内存目标恢复 9s / 2MB（v5.58 实测央视流畅），
-                        // 1GB 内存电视负担更轻、慢线路下二次缓冲等待更短
-                        .setBufferDurationsMs(1000, 9000, 500, 1000)
-                        .setTargetBufferBytes(2 * 1024 * 1024)
+                        // 央1/央视 CDN 为 10 秒 / 约 4MB 长分片：起播门槛 1 秒保证快出画，
+                        // 最大缓冲 24s + 8MB 可同时预载后续 2 个分片，避免首次进台一顿一顿
+                        // 与分片边界二次缓冲；重缓冲门槛 2s 过滤偶发抖动
+                        .setBufferDurationsMs(1000, 24000, 1000, 1000)
+                        .setTargetBufferBytes(8 * 1024 * 1024)
                         .setPrioritizeTimeOverSizeThresholds(true)
                         .build())
                 .build();
@@ -154,6 +172,7 @@ public class PlayerActivity extends Activity {
         player.addListener(playerListener);
 
         channels = ElderApp.store.loadLive();
+        ensureFixedMainLines();
         currentIndex = getIntent().getIntExtra("index", 0);
         if (currentIndex >= channels.size()) currentIndex = 0;
 
@@ -275,6 +294,24 @@ public class PlayerActivity extends Activity {
         if (autoHide) handler.postDelayed(hideHint, 5000);
     }
 
+    /**
+     * 每次进入播放页时把前 10 台锁定频道的主线路校准为默认高速 CDN。
+     * 不依赖一次性升级迁移：即便旧版本残留被污染的主线路，也能一进台直接走最优线路，
+     * 避免「先一顿一顿 → 触发换线 → 换完才流畅」；本页内自动换源后的重播不受影响。
+     */
+    private void ensureFixedMainLines() {
+        boolean changed = false;
+        for (Channel c : channels) {
+            if (c == null) continue;
+            String defUrl = ChannelStore.defaultUrlFor(c.name);
+            if (defUrl != null && !defUrl.equals(c.url) && !ChannelStore.isBlockedUrl(defUrl)) {
+                c.url = defUrl;
+                changed = true;
+            }
+        }
+        if (changed) ElderApp.store.saveLive(channels);
+    }
+
     private void playCurrent() {
         tvMessage.setVisibility(View.GONE);
         handler.removeCallbacks(stallWatchdog);
@@ -317,7 +354,7 @@ public class PlayerActivity extends Activity {
         handler.postDelayed(stallWatchdog, 9000);
     }
 
-    /** 播放中反复缓冲：切换备用线路或自动换源 */
+    /** 播放中反复缓冲：先实测线路吞吐，只有确实更优才切换，绝不盲目轮换备用 */
     private void smoothSwitch() {
         if (smoothSwitchCount >= 3 || repairing || !prepared) return;
         smoothSwitchNow();
@@ -325,34 +362,66 @@ public class PlayerActivity extends Activity {
 
     private void smoothSwitchNow() {
         if (smoothSwitchCount >= 3 || repairing || !prepared) return;
-        smoothSwitchCount++;
         handler.removeCallbacks(longBufferWatchdog);
         bufferingSince = 0;
         bufferCountInWindow = 0;
         final Channel c = channels.get(currentIndex);
-        if (c.backups != null && !c.backups.isEmpty()) {
-            final String backup = c.backups.get(0);
-            if (!backup.equals(c.url) && !ChannelStore.isBlockedUrl(backup)) {
-                showHint("网络不稳，正在切换更流畅的线路", false);
-                handler.postDelayed(() -> {
-                    if (isFinishing() || isDestroyed()) return;
-                    String oldUrl = c.url;
-                    c.url = backup;
-                    c.backups.remove(0);
-                    if (!TextUtils.isEmpty(oldUrl)) c.backups.add(oldUrl);
-                    ElderApp.store.saveLive(channels);
-                    playCurrent();
-                }, 100);
+        // 前 10 台默认 CDN 已是实测最优线路：缓冲时并发探测只会抢走本就紧张的带宽，让中央 1 更卡
+        if (ChannelStore.isDefaultMainUrl(c.url)) return;
+        smoothSwitchCount++;
+        showHint("网络不稳，正在选择更流畅的线路", false);
+        repair.probeFasterLine(c, (best, currentAlive) -> {
+            if (isFinishing() || isDestroyed()) return;
+            if (TextUtils.isEmpty(best)) {
+                // 主线路已是最优就保持不动；只有确认主线路失效时才走完整自动换源
+                if (!currentAlive && ElderApp.store.isAutoRepair()) autoRepairCurrentNow();
                 return;
             }
-        }
-        autoRepairCurrent();
+            if (currentIndex >= channels.size() || !c.name.equals(channels.get(currentIndex).name)) return;
+            String oldUrl = c.url;
+            if (best.equals(oldUrl)) return;
+            c.url = best;
+            if (c.backups != null) {
+                c.backups.remove(best);
+                if (!TextUtils.isEmpty(oldUrl)) {
+                    c.backups.remove(oldUrl);
+                    c.backups.add(0, oldUrl);
+                }
+            }
+            ElderApp.store.saveLive(channels);
+            playCurrent();
+        });
     }
 
     /** 自动寻找可用直播源并立即重播；找不到就持续后台重扫重试，绝不让长辈自己搜索 */
     private void autoRepairCurrent() {
         if (channels.isEmpty() || currentIndex >= channels.size()) return;
-        if (repairing) return;
+        if (repairing || probingDefault) return;
+        final Channel now = channels.get(currentIndex);
+        if (prepared && ElderApp.store.isAutoRepair() && ChannelStore.isDefaultMainUrl(now.url)) {
+            // 默认 CDN 已是最优线路：先不 stop 播放器，后台宽容探活确认是否真失效，
+            // 只要还能连通就继续等缓冲，绝不因一次偶发卡顿把主线路换成慢速 IPTV
+            probingDefault = true;
+            repair.checkAlive(now.url, alive -> {
+                probingDefault = false;
+                if (isFinishing() || isDestroyed()) return;
+                if (currentIndex >= channels.size() || !now.name.equals(channels.get(currentIndex).name)) return;
+                if (alive) {
+                    bufferingSince = 0;
+                    bufferCountInWindow = 0;
+                    showHint("网络较慢，正在缓冲…", false);
+                    handler.postDelayed(prepared ? longBufferWatchdog : stallWatchdog, 9000);
+                } else {
+                    autoRepairCurrentNow();
+                }
+            });
+            return;
+        }
+        autoRepairCurrentNow();
+    }
+
+    private void autoRepairCurrentNow() {
+        if (channels.isEmpty() || currentIndex >= channels.size() || repairing) return;
         handler.removeCallbacks(retryRepair);
         repairing = true;
         prepared = false;
@@ -399,6 +468,7 @@ public class PlayerActivity extends Activity {
         everRepaired = false;
         smoothSwitchCount = 0;
         repairing = false;
+        probingDefault = false;
         playCurrent();
         showControls();
     }

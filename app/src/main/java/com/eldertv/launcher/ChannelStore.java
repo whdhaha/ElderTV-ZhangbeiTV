@@ -47,6 +47,8 @@ public class ChannelStore {
     private static final String KEY_CCTV_SMOOTH_V538 = "cctv_smooth_fix_v538";
     /** v5.60：修复央视 1~8 被「首包最快」误判换成慢速 IPTV 线路后全系卡顿 */
     private static final String KEY_CCTV_CDN_RESTORE = "cctv_cdn_restore_v560";
+    /** v5.61：修复平滑换线把慢速备用永久写成央视主线路的问题 */
+    private static final String KEY_CCTV_CDN_RESTORE_V561 = "cctv_cdn_restore_v561";
     /** v5.46：首页固定 10 台锁定；额外搜索/导入频道单独存放，不影响首页 */
     private static final String KEY_EXTRA_LIVE = "channels_extra";
     private static final String KEY_LOCK10_V546 = "lock_home10_v546";
@@ -57,7 +59,9 @@ public class ChannelStore {
     public static final String[] BLOCKED_URLS = {
             "120.198.95.220:9901/tsfile/live/1053_1.m3u8",   // 实际：湖北卫视
             "p8.vzan.com/slowlive/415983998730568937/live.m3u8", // 实际：亚洲卫视 ASTV
-            HUNAN_VOD_URL                                     // 实际：2小时55分固定点播录像，每次从头重复
+            HUNAN_VOD_URL,                                    // 实际：2小时55分固定点播录像，每次从头重复
+            "hlsal-ldvt.qing.mgtv.com/nn_live/nn_x64/dWlwPTEyNy4wLjAuMSZ1aWQ9", // 实测 403
+            "38.75.136.137:98/gslb/dsdqbv/hnwshd.m3u8"         // 实测分片 404
     };
 
     public static boolean isBlockedUrl(String url) {
@@ -147,13 +151,38 @@ public class ChannelStore {
             restoreCctvCdnV560();
             prefs.edit().putBoolean(KEY_CCTV_CDN_RESTORE, true).apply();
         }
+        if (!prefs.getBoolean(KEY_CCTV_CDN_RESTORE_V561, false)) {
+            restoreCctvCdnV561();
+            prefs.edit().putBoolean(KEY_CCTV_CDN_RESTORE_V561, true).apply();
+        }
     }
 
-    /** 实测仅 120~310KB/s 的慢速 IPTV 线路：索引首包快，但分片下载极慢，绝不能当央视主线路 */
+    /** 实测仅 59~394KB/s 的慢速 IPTV 线路：索引首包快，但分片下载极慢，绝不能当央视主线路 */
     public static boolean isSlowCctvUrl(String url) {
         return url != null && (url.contains("39.165.39.49:85")
                 || url.contains("39.165.39.49:19901")
+                || url.contains("39.165.150.207:19901")
+                || url.contains("120.198.95.220:9901")
                 || url.contains("107.150.60.122/live/cctv8hd"));
+    }
+
+    /** 是否为前 10 台默认的稳定 CDN 主线路：这类线路已是最优，缓冲时不应再后台探测抢带宽 */
+    public static boolean isDefaultMainUrl(String url) {
+        if (TextUtils.isEmpty(url)) return false;
+        String u = url.trim();
+        for (Channel d : defaultLive()) {
+            if (u.equals(d.url)) return true;
+        }
+        return false;
+    }
+
+    /** 固定频道（前 10 台）的默认主线路：每次进台都确保直接走已实测最优的 CDN */
+    public static String defaultUrlFor(String name) {
+        if (name == null || !isFixedName(name)) return null;
+        for (Channel d : defaultLive()) {
+            if (name.equals(d.name)) return d.url;
+        }
+        return null;
     }
 
     private static boolean isSlowCctvBackup(String url) {
@@ -223,6 +252,48 @@ public class ChannelStore {
             }
         }
         if (changed) saveLive(cur);
+    }
+
+    /**
+     * v5.61：修复「播放中反复缓冲 → 未探测直接把 backups[0] 写成主线路」造成的前 10 台卡慢。
+     * 把默认 10 台主线路恢复为实测 4.3~6.6MB/s 的默认 CDN，并从备用池剔除实测 59~394KB/s 的慢速 IPTV
+     * 及已失效（403/404/录像）的备用，避免下次缓冲或自动修复又把慢线、死链请回来。
+     */
+    private void restoreCctvCdnV561() {
+        List<Channel> cur = loadLive();
+        boolean changed = false;
+        for (Channel c : cur) {
+            if (c == null || c.name == null || !isFixedName(c.name)) continue;
+            Channel def = null;
+            for (Channel d : defaultLive()) {
+                if (d.name.equals(c.name)) { def = d; break; }
+            }
+            if (def == null) continue;
+            if (!def.url.equals(c.url)) {
+                c.url = def.url;
+                changed = true;
+            }
+            List<String> fast = new ArrayList<>();
+            if (c.backups != null) {
+                for (String u : c.backups) {
+                    if (TextUtils.isEmpty(u) || u.equals(c.url) || isSlowCctvUrl(u) || isBlockedUrl(u)) {
+                        changed = true;
+                        continue;
+                    }
+                    if (!fast.contains(u)) fast.add(u); else changed = true;
+                }
+            }
+            if (!fast.equals(c.backups)) {
+                c.backups = fast;
+                changed = true;
+            }
+        }
+        if (changed) saveLive(cur);
+    }
+
+    private static boolean isFixedName(String name) {
+        for (String n : STANDARD_NAMES) if (n.equals(name)) return true;
+        return false;
     }
 
     /** v5.36：清理已装机用户湖南频道中被切到的固定录像地址，恢复真直播主线路与备用 */
@@ -761,10 +832,9 @@ public class ChannelStore {
                 "http://39.134.39.37/PLTV/88888888/224/3221226209/index.m3u8",
                 "http://120.76.248.139/live/bfgd/4200000058.m3u8",
                 "http://by4.nty.tv189.cn/tm-liaoninghd-800k.m3u8"));
-        // 湖南备用均为实时滚动的直播流；已剔除错标的湖北/亚洲卫视与固定点播录像
-        list.add(liveWithBackups("湖南卫视", cdn + "G_HUNAN-HQ/G_HUNAN-HQ.m3u8",
-                "http://hlsal-ldvt.qing.mgtv.com/nn_live/nn_x64/dWlwPTEyNy4wLjAuMSZ1aWQ9cWluZy1jbXMmbm5fdGltZXpvbmU9OCZjZG5leF9pZD1hbF9obHNfbGR2dCZ1dWlkPTliODY4NmU5ZTM2YzYwMmMmZT02OTE0NjA0JnY9MSZpZD1ITldTWkdTVCZzPTcwN2RiYTc2YzJjNmJmMTQ4MmUyZGYzOWU2NWM3YWFi/HNWSZGST.m3u8",
-                "http://38.75.136.137:98/gslb/dsdqbv/hnwshd.m3u8?auth=test20251009"));
+        // 湖南原两条备用实测已失效（芒果 403、38.75.136.137 分片 404），暂只保留高速 CDN 主线路；
+        // 全部失效时由自动修复从公开源库按实测吞吐重新择优，不再被死链顶替主线路
+        list.add(liveWithBackups("湖南卫视", cdn + "G_HUNAN-HQ/G_HUNAN-HQ.m3u8"));
         return list;
     }
 }

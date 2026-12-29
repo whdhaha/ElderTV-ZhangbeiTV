@@ -41,6 +41,15 @@ public class AutoRepair {
         void onDone(int checked, int broken, int fixed);
     }
 
+    public interface LineCallback {
+        /** 后台实测后返回的更优线路；当前线路已最优时 url 为 null，currentAlive 表示主线路是否仍可播 */
+        void onPicked(String url, boolean currentAlive);
+    }
+
+    public interface AliveCallback {
+        void onResult(boolean alive);
+    }
+
     private static final String[] CATALOG_URLS = {
             ChannelStore.DEFAULT_M3U_URL,
             "https://cdn.jsdelivr.net/gh/Guovin/iptv-api@gd/output/result.m3u",
@@ -171,8 +180,11 @@ public class AutoRepair {
         try {
             conn = (HttpURLConnection) new URL(url).openConnection();
             conn.setRequestMethod("GET");
-            conn.setConnectTimeout(timeoutMs);
-            conn.setReadTimeout(timeoutMs);
+            // 湖南等 CDN 索引首包偶发 1s 以上，索引超时单独放宽，避免把快线路误判为死链；
+            // 分片下载仍按原 timeoutMs 与 2.8s 速度门槛判定，不影响快慢筛选
+            int indexTimeout = Math.max(timeoutMs, 3500);
+            conn.setConnectTimeout(indexTimeout);
+            conn.setReadTimeout(indexTimeout);
             conn.setInstanceFollowRedirects(true);
             conn.setRequestProperty("User-Agent", "okhttp/4.9");
             int code = conn.getResponseCode();
@@ -593,6 +605,80 @@ public class AutoRepair {
         return collectOk(urls, speed, maxOk);
     }
 
+    /**
+     * 播放中反复缓冲时调用：后台并发实测当前主线路与前 3 条备用线路的真实分片吞吐，
+     * 只有在存在明显更快（高一档以上）的线路时才回调该地址；当前线路已最优则回调 null。
+     * 杜绝「未探测就直接把 backups[0] 写成主线路」把慢速 IPTV 永久固化的问题。
+     */
+    /**
+     * 后台对当前线路做一次宽容探活（不停止播放器、不换线），仅用于确认默认 CDN 是否真的失效，
+     * 避免带宽紧张时一次偶发缓冲就把已是最优的 CDN 换掉。
+     */
+    public void checkAlive(final String url, final AliveCallback cb) {
+        POOL.execute(() -> {
+            boolean alive = !TextUtils.isEmpty(url) && probeSpeedKbps(url.trim(), 6000) >= 0;
+            main.post(() -> cb.onResult(alive));
+        });
+    }
+
+    public void probeFasterLine(final Channel channel, final LineCallback cb) {
+        POOL.execute(() -> {
+            String picked = null;
+            final boolean[] currentAlive = {false};
+            if (channel != null) {
+                String current = TextUtils.isEmpty(channel.url) ? "" : channel.url.trim();
+                List<String> cands = new ArrayList<>();
+                if (!TextUtils.isEmpty(current)) cands.add(current);
+                if (channel.backups != null) {
+                    for (String u : channel.backups) {
+                        if (cands.size() >= 4) break;
+                        if (TextUtils.isEmpty(u) || cands.contains(u)
+                                || ChannelStore.isBlockedUrl(u) || ChannelStore.isSlowCctvUrl(u)) continue;
+                        cands.add(u.trim());
+                    }
+                }
+                final Map<String, Integer> speed = new java.util.concurrent.ConcurrentHashMap<>();
+                java.util.concurrent.ExecutorCompletionService<Boolean> ecs =
+                        new java.util.concurrent.ExecutorCompletionService<>(PROBE_POOL);
+                for (final String u : cands) {
+                    ecs.submit(() -> {
+                        int kbps = probeSpeedKbps(u, isLowEndDevice() ? 2500 : 3200);
+                        if (kbps >= 0) speed.put(u, kbps);
+                        return true;
+                    });
+                }
+                long deadline = System.currentTimeMillis() + (isLowEndDevice() ? 3000 : 3800);
+                for (int i = 0; i < cands.size(); i++) {
+                    long wait = deadline - System.currentTimeMillis();
+                    if (wait <= 0) break;
+                    try {
+                        if (ecs.poll(wait, java.util.concurrent.TimeUnit.MILLISECONDS) == null) break;
+                    } catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                        break;
+                    }
+                }
+                String best = null;
+                int bestTier = 99, bestKbps = -1;
+                for (String u : cands) {
+                    Integer k = speed.get(u);
+                    if (k == null) continue;
+                    int t = speedTier(u, k);
+                    if (t < bestTier || (t == bestTier && k > bestKbps)) {
+                        bestTier = t; bestKbps = k; best = u;
+                    }
+                }
+                Integer curK = speed.get(current);
+                currentAlive[0] = curK != null;
+                int curTier = curK == null ? 99 : speedTier(current, curK);
+                if (best != null && !best.equals(current) && bestTier < curTier) picked = best;
+            }
+            final String result = picked;
+            final boolean alive = currentAlive[0];
+            main.post(() -> cb.onPicked(result, alive));
+        });
+    }
+
     /** 0=流畅（CDN 通常数千 KB/s），1=一般，2=慢速 IPTV；已知慢速央视线路再降一档 */
     private static int speedTier(String url, int kbps) {
         int tier = kbps >= 600 ? 0 : (kbps >= 250 ? 1 : 2);
@@ -651,11 +737,21 @@ public class AutoRepair {
             }
         }
 
-        // 1) 先试备用线路：几乎瞬时，断网也能救回
-        if (!keepBackups.isEmpty()) {
-            List<String> ok = probeUrls(keepBackups, 1);
+        // 1) 当前主线路与备用线路一起按实测吞吐择优：当前线路仍流畅时保持不动，
+        //    只有主线路失效或明显更慢才把最快的备用提升为主线路（避免误触发把慢线路写死）
+        List<String> probeList = new ArrayList<>();
+        if (!TextUtils.isEmpty(current)) probeList.add(current);
+        for (String u : keepBackups) if (!probeList.contains(u)) probeList.add(u);
+        if (probeList.size() > 1) {
+            List<String> ok = probeUrls(probeList, Math.min(2, probeList.size()), false);
             if (!ok.isEmpty()) {
-                saveFixed(target, ok.get(0), ok, keepBackups, current);
+                String best = ok.get(0);
+                if (best.equals(current)) {
+                    res.fixed = true;
+                    res.detail = "当前线路仍可用";
+                    return res;
+                }
+                saveFixed(target, best, ok, keepBackups, current);
                 res.fixed = true;
                 res.detail = "已切换到备用线路";
                 return res;
